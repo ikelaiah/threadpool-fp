@@ -13,6 +13,7 @@
 ![Windows](https://img.shields.io/badge/support-Windows-F59E0B?logo=Windows)
 ![Linux](https://img.shields.io/badge/support-Linux-F59E0B?logo=Linux)
 ![No dependencies](https://img.shields.io/badge/dependencies-none-10B981.svg)
+[![Part of FP Toolkit](https://img.shields.io/badge/part%20of-FP%20Toolkit-1D3EC2.svg)](https://ikelaiah.github.io/fp-toolkit/)
 
 Run ordinary Pascal procedures concurrently without managing worker threads
 yourself. Threadpool-fp is small, dependency-free, and designed for applications
