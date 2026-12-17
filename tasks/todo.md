@@ -11,9 +11,12 @@
 - [x] Verify 21 documentation tests, 17 runnable recipes, 85 pages across two versions and the offline ZIP checksum.
 - [x] Check the staged diff and commit the candidate.
 
-## Before publication
+## Publication
 
-- [ ] Open a pull request against `main` and verify Windows, Linux and documentation CI on the final revision.
-- [ ] Review and merge the candidate with the release date recorded in the changelog.
-- [ ] Tag the reviewed merge commit `v0.10.0` and publish the GitHub release with the release notes.
-- [ ] Verify Pages opens v0.10.0, v0.9.1 remains accessible and the published offline ZIP matches its SHA-256.
+- [x] Open [PR #16](https://github.com/ikelaiah/threadpool-fp/pull/16) against `main`.
+- [x] Verify [Windows, Linux and documentation CI](https://github.com/ikelaiah/threadpool-fp/actions/runs/49975127043) on the candidate.
+- [x] Record the release date in the changelog.
+
+Follow the [live checklist in PR #16](https://github.com/ikelaiah/threadpool-fp/pull/16)
+for final CI, merge, tagging, publication and verification of both manuals
+and the offline ZIP checksum.

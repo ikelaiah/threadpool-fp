@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [0.10.0] - Release candidate
+## [0.10.0] - 2026-12-17
 
 [Release notes and upgrade guide](docs/history/release-notes-v0.10.0.md)
 
