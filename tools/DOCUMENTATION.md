@@ -81,8 +81,33 @@ Publish the GitHub release from the merged commit. Two Actions runs follow.
    using the repository's built-in token. This job alone needs `actions: write`.
 2. **Publish documentation** runs on `main`, the branch allowed to deploy
    to the `github-pages` environment. It checks out the tag, verifies the
-   manifest, builds with `--released`, checks the site and deploys it.
-   Check this second run for the deployment result and offline ZIP.
+   manifest, builds with `--released` and checks the site. Two independent
+   jobs then deploy Pages and attach the offline ZIP and SHA-256 checksum
+   to the published release. Check both jobs in this second run.
+
+The attachment job runs only for a full tag ref such as `refs/tags/v0.10.0`.
+It downloads the build artifact and runs `tools/publish_docs_assets.py`
+from the workflow commit on `main`. Only this job needs `contents: write`.
+It checks the ZIP's embedded release metadata and verifies the uploaded
+files by downloading them again.
+
+### Verify a download
+
+Download both files from **Assets** on the GitHub release. In the download
+directory, run the command for your version.
+
+```sh
+sha256sum -c threadpool-fp-docs-0.10.0.zip.sha256
+```
+
+### Retry publication
+
+If only the attachment job failed, rerun that job in **Publish documentation**.
+A retry leaves an existing valid pair alone, even if a rebuild produced
+different ZIP bytes. It fills a missing file only when the resulting pair
+passes verification. If the files conflict, inspect the published files
+and the Actions artifact before retrying. The job never deletes or replaces
+existing downloads.
 
 To retry after a failure, open **Actions → Queue release documentation →
 Run workflow** on `main` and enter the published tag. This republishes the
@@ -94,7 +119,7 @@ gh workflow run release-docs.yml --ref main -f tag=v0.10.0
 
 For a local preview of untagged changes, use the commands below. Running
 **Publish documentation** manually with `source_ref=main` updates the live
-site from the branch.
+site from the branch and leaves release assets untouched.
 
 ## Local verification
 
@@ -103,6 +128,7 @@ python tools/test_build_docs.py
 python tools/test_build_all_docs.py
 python tools/test_check_built_docs.py
 python tools/test_check_docs.py
+python tools/test_publish_docs_assets.py
 python tools/check_docs.py
 python tools/test_docs_examples.py
 python tools/build_all_docs.py --site-root site --offline-dir artifacts

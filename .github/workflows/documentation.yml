@@ -22,6 +22,8 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.release }}
     steps:
       - name: Check out documentation source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -86,6 +88,36 @@ jobs:
           path: |
             artifacts/threadpool-fp-docs-${{ steps.version.outputs.release }}.zip
             artifacts/threadpool-fp-docs-${{ steps.version.outputs.release }}.zip.sha256
+
+  release-assets:
+    name: Attach offline manual to the release
+    needs: build
+    # Only the full tag ref sent by Queue release documentation publishes assets.
+    if: inputs.source_ref == format('refs/tags/v{0}', needs.build.outputs.version)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Read the publisher from the workflow commit on main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: tools/publish_docs_assets.py
+          sparse-checkout-cone-mode: false
+
+      - name: Download the verified offline documentation
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: threadpool-fp-docs-${{ needs.build.outputs.version }}
+          path: offline
+
+      - name: Upload missing files and verify the published pair
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SOURCE_REF: ${{ inputs.source_ref }}
+        run: python3 tools/publish_docs_assets.py "${SOURCE_REF#refs/tags/}" offline
 
   deploy:
     permissions:
