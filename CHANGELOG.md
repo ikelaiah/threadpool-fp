@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Maintainers can enter a version in the Release workflow to prepare, test
+  and publish a stable release. A rehearsal runs the same checks and saves
+  a preview without updating the repository or publishing downloads.
+- Releases now publish the versioned online manual automatically and
+  attach the offline ZIP and SHA-256 checksum to the GitHub release.
+
 ## [0.10.0] - 2026-12-17
 
 [Release notes and upgrade guide](docs/history/release-notes-v0.10.0.md)

@@ -6,6 +6,17 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      release_tag:
+        type: string
+        required: true
+      release_commit:
+        type: string
+        required: true
+
+permissions:
+  contents: read
 
 jobs:
   build-and-test:
@@ -18,7 +29,14 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/restore-release
+        if: inputs.release_tag
+        with:
+          tag: ${{ inputs.release_tag }}
+          commit: ${{ inputs.release_commit }}
 
       - name: Install Lazarus + FPC
         uses: gcarreno/setup-lazarus@v3
@@ -72,7 +90,14 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/restore-release
+        if: inputs.release_tag
+        with:
+          tag: ${{ inputs.release_tag }}
+          commit: ${{ inputs.release_commit }}
 
       - name: Install Lazarus + FPC
         uses: gcarreno/setup-lazarus@v3
@@ -89,9 +114,15 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/restore-release
+        if: inputs.release_tag
+        with:
+          tag: ${{ inputs.release_tag }}
+          commit: ${{ inputs.release_commit }}
 
       - name: Test documentation tooling
         shell: bash
@@ -101,10 +132,21 @@ jobs:
           python3 tools/test_check_built_docs.py
           python3 tools/test_check_docs.py
           python3 tools/test_publish_docs_assets.py
+          python3 tools/test_prepare_release.py
           python3 tools/check_docs.py
 
       - name: Build and validate documentation site
         shell: bash
         run: |
-          python3 tools/build_all_docs.py --site-root site --offline-dir artifacts
+          python3 tools/build_all_docs.py --site-root site --offline-dir artifacts ${{ inputs.release_tag && '--released' || '' }}
           python3 tools/check_built_docs.py --site site
+
+      - name: Save the candidate manual and release notes
+        if: inputs.release_tag
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: preview-${{ inputs.release_tag }}
+          path: |
+            artifacts/*.zip*
+            docs/history/release-notes-${{ inputs.release_tag }}.md
+          if-no-files-found: error

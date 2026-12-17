@@ -55,8 +55,9 @@ as release notes, archived plans, and decision records should land there.
 
 ## Add a version
 
-Add a `release` and `source_ref` entry to `docs/versions.json`, and update
-`current`. A release is only published from this file after its `source_ref`
+The [Release workflow](RELEASING.md) adds the `release` and `source_ref`
+entry to `docs/versions.json` and updates `current` automatically.
+A release is only published from this file after its `source_ref`
 actually contains the compatible documentation source tree (including
 `layout.json` and `versions.json`). Because ThreadPool-FP's documentation
 source was introduced with the 0.9.1 web documentation, earlier tags cannot
@@ -71,11 +72,15 @@ including current, from its immutable `source_ref` for published output.
 
 ## Publish a release
 
-Before tagging, set `current` in `docs/versions.json` and `release` in
+For normal releases, [enter the version once](RELEASING.md). The Release
+workflow calls **Publish documentation** directly after creating the GitHub
+release because the built-in token does not trigger the release event.
+
+If tagging manually, set `current` in `docs/versions.json` and `release` in
 `docs/layout.json` to the new version. The current manifest entry must
 point to the matching tag, for example `0.10.0` and `v0.10.0`.
 
-Publish the GitHub release from the merged commit. Two Actions runs follow.
+Publishing a release manually from the merged commit starts two Actions runs.
 
 1. **Queue release documentation** passes the full tag ref to the publisher
    using the repository's built-in token. This job alone needs `actions: write`.
@@ -102,7 +107,7 @@ sha256sum -c threadpool-fp-docs-0.10.0.zip.sha256
 
 ### Retry publication
 
-If only the attachment job failed, rerun that job in **Publish documentation**.
+If only the attachment job failed, rerun that job in the original run.
 A retry leaves an existing valid pair alone, even if a rebuild produced
 different ZIP bytes. It fills a missing file only when the resulting pair
 passes verification. If the files conflict, inspect the published files
@@ -129,6 +134,7 @@ python tools/test_build_all_docs.py
 python tools/test_check_built_docs.py
 python tools/test_check_docs.py
 python tools/test_publish_docs_assets.py
+python tools/test_prepare_release.py
 python tools/check_docs.py
 python tools/test_docs_examples.py
 python tools/build_all_docs.py --site-root site --offline-dir artifacts

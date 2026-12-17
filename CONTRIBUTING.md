@@ -91,6 +91,13 @@ is built from the Markdown in `docs/`. When you change documentation:
 4. Update `CHANGELOG.md` and any relevant docs in `docs/`.
 5. Open a pull request describing **what** changed and **why**.
 
+## Publishing a release
+
+Maintainers can run [Release](https://github.com/ikelaiah/threadpool-fp/actions/workflows/release.yml)
+on `main` and enter the next stable version. Select **Rehearse only** to
+preview the notes, manual and CI results without publishing.
+See the [release guide](tools/RELEASING.md) for the CLI and recovery steps.
+
 ## Reporting security issues
 
 For anything sensitive, please email the maintainer rather than opening a
