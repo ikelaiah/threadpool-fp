@@ -69,6 +69,33 @@ The offline archive includes every version so the selector works locally.
 default (development preview); pass `--released` to build every version,
 including current, from its immutable `source_ref` for published output.
 
+## Publish a release
+
+Before tagging, set `current` in `docs/versions.json` and `release` in
+`docs/layout.json` to the new version. The current manifest entry must
+point to the matching tag, for example `0.10.0` and `v0.10.0`.
+
+Publish the GitHub release from the merged commit. Two Actions runs follow.
+
+1. **Queue release documentation** passes the full tag ref to the publisher
+   using the repository's built-in token. This job alone needs `actions: write`.
+2. **Publish documentation** runs on `main`, the branch allowed to deploy
+   to the `github-pages` environment. It checks out the tag, verifies the
+   manifest, builds with `--released`, checks the site and deploys it.
+   Check this second run for the deployment result and offline ZIP.
+
+To retry after a failure, open **Actions → Queue release documentation →
+Run workflow** on `main` and enter the published tag. This republishes the
+site using that version as current. The equivalent CLI command is
+
+```sh
+gh workflow run release-docs.yml --ref main -f tag=v0.10.0
+```
+
+For a local preview of untagged changes, use the commands below. Running
+**Publish documentation** manually with `source_ref=main` updates the live
+site from the branch.
+
 ## Local verification
 
 ```text

@@ -1,4 +1,5 @@
 name: Publish documentation
+run-name: Publish documentation from ${{ inputs.source_ref }}
 
 on:
   workflow_dispatch:
@@ -7,13 +8,11 @@ on:
         description: Source ref to publish as the current documentation release
         required: true
         default: main
-  release:
-    types: [published]
+        type: string
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+  pages: read
 
 concurrency:
   group: pages
@@ -21,13 +20,15 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Check out documentation source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.source_ref }}
+          ref: ${{ inputs.source_ref }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Test documentation tooling
         run: |
@@ -39,15 +40,31 @@ jobs:
 
       - name: Read documentation release
         id: version
-        run: echo "release=$(python3 -c 'import json; print(json.load(open("docs/versions.json"))["current"])')" >> "$GITHUB_OUTPUT"
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from pathlib import Path
+
+          manifest = json.loads(Path("docs/versions.json").read_text(encoding="utf-8"))
+          current = manifest["current"]
+          entry = next(v for v in manifest["versions"] if v["release"] == current)
+          print(f"release={current}")
+          print(f"source_ref={entry['source_ref']}")
+          PY
 
       - name: Build versioned documentation
         env:
+          SOURCE_REF: ${{ inputs.source_ref }}
           DOCS_VERSION: ${{ steps.version.outputs.release }}
+          DOCS_REF: ${{ steps.version.outputs.source_ref }}
         run: |
           args=()
-          if [[ "$GITHUB_EVENT_NAME" == "release" ]]; then
-            [[ "$GITHUB_REF_NAME" == "v$DOCS_VERSION" ]]
+          if [[ "$SOURCE_REF" == refs/tags/* || "$SOURCE_REF" == v[0-9]* ]]; then
+            tag="${SOURCE_REF#refs/tags/}"
+            if [[ "$tag" != "v$DOCS_VERSION" || "$tag" != "$DOCS_REF" ]]; then
+              echo "Tag $tag does not match docs/versions.json ($DOCS_VERSION, $DOCS_REF)." >&2
+              exit 1
+            fi
             args+=(--released)
           fi
           python3 tools/build_all_docs.py --site-root site --offline-dir artifacts "${args[@]}"
@@ -55,8 +72,6 @@ jobs:
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
-        with:
-          enablement: true
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
@@ -73,6 +88,9 @@ jobs:
             artifacts/threadpool-fp-docs-${{ steps.version.outputs.release }}.zip.sha256
 
   deploy:
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
