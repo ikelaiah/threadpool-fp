@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-17
+
+[Release notes](docs/history/release-notes-v0.10.1.md)
+
 ### Added
 
 - Maintainers can enter a version in the Release workflow to prepare, test

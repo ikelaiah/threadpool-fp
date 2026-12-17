@@ -1,6 +1,6 @@
 # ThreadPool for Free Pascal — cheat sheet
 
-Quick reference for v0.10.0. For full contracts, use the
+Quick reference for v0.10.1. For full contracts, use the
 [Simple API](../reference/simple-api.md) or
 [Producer-Consumer API](../reference/producer-consumer-api.md). Task handles,
 batches, ranges, and cancellation are covered by the
@@ -249,5 +249,5 @@ On Windows, run `tests/TestRunner.exe` in the final command.
 - [Choose a Pool](choosing-a-pool.md)
 - [Beginner Guide](beginner-guide.md)
 - [Examples guide](../../examples/README.md)
-- [What’s new in v0.10.0](../history/release-notes-v0.10.0.md)
+- [What’s new in v0.10.1](../history/release-notes-v0.10.1.md)
 - [Changelog](../../CHANGELOG.md)

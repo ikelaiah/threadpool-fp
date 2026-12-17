@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "release": "0.10.0",
+  "release": "0.10.1",
   "site_title": "ThreadPool-FP documentation",
   "description": "Practical ThreadPool-FP documentation for parallel work with Free Pascal and Lazarus.",
   "required_pages": [
@@ -49,6 +49,7 @@
     "history/release-notes-v0.9.1.md",
     "history/pr-notes-v0.9.1.md",
     "history/release-notes-v0.10.0.md",
+    "history/release-notes-v0.10.1.md",
     "history/pr-notes-v0.10.0.md",
     "history/v0.9.1-plan.md",
     "history/v0.9.0-plan.md",
@@ -122,6 +123,7 @@
     "history/release-notes-v0.9.1.md",
     "history/pr-notes-v0.9.1.md",
     "history/release-notes-v0.10.0.md",
+    "history/release-notes-v0.10.1.md",
     "history/pr-notes-v0.10.0.md",
     "history/v0.9.1-plan.md",
     "history/v0.9.0-plan.md",

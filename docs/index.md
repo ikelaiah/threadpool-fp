@@ -60,10 +60,10 @@ shared set of workers. Choose the call based on when you need the results.
 
 ## Project
 
-- [What’s new in v0.10.0](history/release-notes-v0.10.0.md)
+- [What’s new in v0.10.1](history/release-notes-v0.10.1.md)
 - [Changelog](../CHANGELOG.md)
 - [Contributing](../CONTRIBUTING.md)
 
 This online documentation is versioned. The top-level site opens the current
-release under `/0.10.0/`, and the version selector in the header switches
+release under `/0.10.1/`, and the version selector in the header switches
 between published documentation releases.

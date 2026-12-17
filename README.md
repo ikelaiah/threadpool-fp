@@ -5,7 +5,7 @@
 # 🧵 ThreadPool for Free Pascal
 
 [![Documentation](https://img.shields.io/badge/docs-ikelaiah.github.io%2Fthreadpool--fp-8B5CF6.svg)](https://ikelaiah.github.io/threadpool-fp/)
-[![Version](https://img.shields.io/badge/version-0.10.0-8B5CF6.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.10.1-8B5CF6.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-1E3A8A.svg)](LICENSE.md)
 [![Free Pascal](https://img.shields.io/badge/Free%20Pascal-3.2.2+-3B82F6.svg)](https://www.freepascal.org/)
 [![Lazarus](https://img.shields.io/badge/Lazarus-4.0+-60A5FA.svg)](https://www.lazarus-ide.org/)
@@ -30,7 +30,7 @@ Run ordinary Pascal procedures on a fixed set of worker threads. Use
 `ParallelFor` and `ParallelForEach` wait for your loop to finish.
 For v0.9.1, use [SubmitRange](#background-range).
 
-[Release notes for v0.10.0](docs/history/release-notes-v0.10.0.md)
+[Release notes for v0.10.1](docs/history/release-notes-v0.10.1.md)
 
 Run this [complete example](examples/documentation/13_parallel_for.pas) from
 the repository root with Free Pascal 3.2.2 or later.
