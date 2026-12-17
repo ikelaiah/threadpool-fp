@@ -29,6 +29,7 @@ type
     FExpectedStarts: Integer;
     FStartedCount: Integer;
     FCounter: Integer;
+    FFirstChunk, FSecondChunk: IWorkItem;
     FCoverage: array of Integer;
     FRangeFirst: Integer;
     FRangeFailIndex: Integer;
@@ -36,6 +37,7 @@ type
     FNestedRejected: Integer;
     FSelfTask: IThreadPoolTask;
     FSelfWaitRejected: Integer;
+    function FailAfterEnqueue(const AWorkItem: IWorkItem): Boolean;
     procedure CountTask;
     procedure GateTask;
     procedure RaiseTask;
@@ -78,6 +80,7 @@ type
     procedure Test27_ParallelForValidatesArgumentsAndShutdown;
     procedure Test28_RaisedObjectDoesNotStrandATask;
     procedure Test29_ParallelForWaitsOnlyForItsOwnWork;
+    procedure Test30_PartialRangeFailureCancelsBothQueuedChunks;
   end;
 
 implementation
@@ -863,6 +866,34 @@ begin
     FGateEvent.SetEvent;
     Pool.Free;
   end;
+end;
+
+function TThreadPoolTasksTests.FailAfterEnqueue(const AWorkItem: IWorkItem): Boolean;
+begin
+  if FFirstChunk = nil then
+  begin
+    FFirstChunk := AWorkItem;
+    Exit(True);
+  end;
+  FSecondChunk := AWorkItem;
+  raise EThreadPoolTaskSubmission.Create('Failure after enqueue');
+end;
+
+procedure TThreadPoolTasksTests.Test30_PartialRangeFailureCancelsBothQueuedChunks;
+begin
+  { Delay the worker until the caller could already have freed its target. }
+  try
+    NewThreadPoolRangeBatch(@ProcessIndex, 0, 1, 1, 1, @FailAfterEnqueue);
+    Fail('Expected the second submission to raise');
+  except
+    on E: EThreadPoolTaskSubmission do
+      AssertEquals('Failure after enqueue', E.Message);
+  end;
+  AssertNotNull(FFirstChunk);
+  AssertNotNull(FSecondChunk);
+  ExecuteThreadPoolWorkItem(FFirstChunk, nil);
+  ExecuteThreadPoolWorkItem(FSecondChunk, nil);
+  AssertEquals('Neither queued chunk may invoke the callback', 0, FCounter);
 end;
 
 initialization
