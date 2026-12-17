@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="332" viewBox="0 0 720 332"
+     role="img" aria-labelledby="title desc">
+  <title id="title">The row index selects the work</title>
+  <desc id="desc">FilterRow(68) reads rows 67, 68 and 69. FilterRow(69) reads rows 68, 69 and 70. They share read-only input and write to separate rows of the output.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+      <path d="M0 0 6 3 0 6Z" fill="#bccbe9"/>
+    </marker>
+    <pattern id="pixels" width="18" height="34" patternUnits="userSpaceOnUse">
+      <path d="M0 0V34" stroke="#0d1b3c" stroke-width="4"/>
+    </pattern>
+  </defs>
+  <rect width="720" height="332" rx="14" fill="#0d1b3c"/>
+  <g font-family="Segoe UI, sans-serif" font-size="20" text-anchor="middle" fill="#f4f7ff">
+    <g font-weight="600">
+      <text x="126" y="47">Input rows</text>
+      <text x="378" y="47">Loop body</text>
+      <text x="594" y="47">Output rows</text>
+    </g>
+    <g fill="#91b5ed">
+      <rect x="54" y="75" width="144" height="32"/>
+      <rect x="54" y="125" width="144" height="32"/>
+      <rect x="54" y="175" width="144" height="32"/>
+      <rect x="54" y="225" width="144" height="32"/>
+    </g>
+    <rect x="54" y="75" width="144" height="182" fill="url(#pixels)"/>
+    <text x="30" y="98">67</text>
+    <text x="30" y="148">68</text>
+    <text x="30" y="198">69</text>
+    <text x="30" y="248">70</text>
+    <g fill="none" stroke-width="2.5">
+      <path d="M202 91C237 91 241 100 283 100 M202 141C245 141 246 116 283 116 M202 191C247 191 244 132 283 132" stroke="#66e2d0"/>
+      <path d="M202 141C247 141 244 200 283 200 M202 191C245 191 246 216 283 216 M202 241C237 241 241 232 283 232" stroke="#b7a3ff"/>
+      <path d="M472 116H524" stroke="#bccbe9" marker-end="url(#arrow)"/>
+      <path d="M472 216H524" stroke="#bccbe9" marker-end="url(#arrow)"/>
+    </g>
+    <rect x="283" y="86" width="189" height="60" rx="10" fill="#103f4c" stroke="#66e2d0"/>
+    <rect x="283" y="186" width="189" height="60" rx="10" fill="#302963" stroke="#b7a3ff"/>
+    <g font-family="Consolas, monospace" font-size="21">
+      <text x="378" y="123">FilterRow(68)</text>
+      <text x="378" y="223">FilterRow(69)</text>
+    </g>
+    <rect x="540" y="100" width="108" height="32" fill="#66e2d0"/>
+    <rect x="540" y="200" width="108" height="32" fill="#b7a3ff"/>
+    <rect x="540" y="100" width="108" height="132" fill="url(#pixels)"/>
+    <text x="675" y="123">68</text>
+    <text x="675" y="223">69</text>
+    <text x="360" y="302" fill="#d2def5">Both calls read rows 68 and 69. Each writes its own result.</text>
+  </g>
+</svg>

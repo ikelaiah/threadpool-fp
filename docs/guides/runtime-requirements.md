@@ -7,7 +7,7 @@ is deliberately small but must be respected.
 
 | Tool | Minimum | Notes |
 | --- | --- | --- |
-| Free Pascal | 3.2.2 or later | Uses only the RTL and FCL (`Classes`, `SysUtils`, `SyncObjs`, `Math`) |
+| Free Pascal | 3.2.2 or later | Uses only the RTL and FCL (including `Generics.Collections` and `TypInfo`) |
 | Lazarus | 4.0 or later | Only required for the package and project files; FPC-only users do not need it |
 
 The library has **no external dependencies**. `ThreadPool.Tasks` requires

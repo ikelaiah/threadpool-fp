@@ -1,14 +1,21 @@
 # Callback Forms
 
-ThreadPool-FP accepts four callback signatures. You pass each one with the
-`@` address operator, just as you would to `TThread.Create` or a synchronous
-dispatch loop.
+Use `@` to pass a procedure or object method. Choose its parameter by
+what the callback needs to work on.
 
-Everything queues through the same four forms; only the payload differs.
+| Work | Example | Parameter |
+| --- | --- | --- |
+| A file from a `TStringList` | `ParallelForEach(Files, @ProcessFile)` | `const FileName: string` |
+| A typed thread list | `specialize ParallelForEach<Integer>(Numbers, @Visit)` | `Value: Integer` |
+| A row of an image | `ParallelFor(0, Height - 1, @FilterRow)` | `Row: Integer` |
+| One background job | `Pool.Queue(@Refresh)` | None |
 
-## The four signatures
+See the [collection guide](ranges.md#work-with-items-directly) for
+arrays, records and typed lists.
 
-From `ThreadPool.Types`:
+## Queue and submit callbacks
+
+`ThreadPool.Types` defines four callback types for `Queue` and `Submit`.
 
 ```pascal
 TThreadProcedure      = procedure;
@@ -24,29 +31,21 @@ TThreadMethodIndex    = procedure(Index: Integer) of object;
 | Indexed procedure | `Pool.Queue(@ProcessItem, Index)` | yes | no |
 | Indexed object method | `Pool.Queue(@Worker.ProcessItem, Index)` | yes | yes |
 
-`Submit`, `TrySubmit`, and `SubmitRange` mirror the same four forms; see the
-[reference API](../reference/simple-api.md) and
-[Tasks & Batches](tasks-and-batches.md).
+`TryQueue`, `Submit` and `TrySubmit` accept the same four forms.
+`SubmitRange` and `ParallelFor` accept the two indexed forms. The pool
+passes each index to your callback. See [Tasks & Batches](tasks-and-batches.md).
 
-## Untyped positional callbacks
+## Keep method targets alive
 
-All four forms declare a parameter of the matching corner in the types above.
-Plain procedures take **no** argument; indexed callbacks take exactly one
-`Integer`. Indexed procedures and methods are convenient for processing
-array indexes, record positions, file numbers, or any numbered item.
-
-## Object methods keep a live reference
-
-An object method callback captures the **object itself**, so the pool holds a
-reference to its instance data. You are responsible for keeping that object
-alive until the callback has finished running.
+An object method carries a pointer to its instance. The pool does not
+own that instance. Keep it alive until the callback has finished.
 
 ```pascal
 Worker := TWorker.Create;
 try
   GlobalThreadPool.Queue(@Worker.DoWork);
   GlobalThreadPool.WaitForAll; // wait before freeing the callback target
-  Readln(Worker.ResultData);
+  WriteLn(Worker.ResultData);
 finally
   Worker.Free;
 end;
@@ -58,49 +57,30 @@ to `Submit` and to method targets used by an `OnError` handler.
 
 ## Objects you create inside a callback
 
-If only the callback itself creates and destroys state, no cross-thread
-lifetime rule applies: the callback owns that object and the callback runs on
-a worker thread. Still keep any shared state thread-safe (see
-[Thread Safety](thread-safety.md)).
+If a callback creates an object for its own use, free it in a `finally`
+block inside that callback. See [Thread Safety](thread-safety.md) when
+multiple workers share state.
 
-## Indexed callbacks and loop parallelism
+## Passing structured data
 
-Indexed callbacks turn a `for` loop into parallel work:
-
-```pascal
-for I := 0 to High(Items) do
-  GlobalThreadPool.Queue(@ProcessItem, I);
-GlobalThreadPool.WaitForAll;
-```
-
-Each `ProcessItem(I)` runs on a worker, in an unspecified order and with up to
-`ThreadCount` of them running at once. For very large ranges prefer
-[`SubmitRange`](ranges.md), which bundles indexes into chunks and queues far
-fewer entries.
-
-## Passing data beyond an `Index`
-
-An `Integer` index is intentionally narrow. To pass structured data:
-
-- index into a pre-filled array or record list you own, and keep it alive until `WaitForAll`;
-- give the indexed callback a numeric handle into a lookup table that the callback resolves under the same thread-safety rules as any shared state; or
-- partition the work so one index selects one unit of work.
-
-The library deliberately stays signature-based: it avoids generics, closures,
-and per-task captive state to keep the public surface small.
-
-## Compile-time summary
+Use `ParallelForEach` when each call needs a record. For example, if
+`Orders` is an array of `TOrder`, declare `procedure ProcessOrder(Order: TOrder)`
+and pass the array directly.
 
 ```pascal
-procedure FreeProcedure;                                             // 1
-procedure TWorker.Method;                                            // 2
-procedure IndexedFree(Index: Integer);                               // 3
-procedure TWorker.IndexedMethod(Index: Integer);                     // 4
+specialize ParallelForEach<TOrder>(Orders, @ProcessOrder);
 ```
 
-All four are interchangeable on both pool classes and on
-`IThreadPoolTaskSource`. See [Types & Interfaces](../reference/types-and-interfaces.md)
-for the declarations and overload lists.
+If you need a batch handle, use an indexed callback with `SubmitRange`.
+Keep `Orders` and the method target alive until the batch finishes.
+
+```pascal
+Batch := Pool.SubmitRange(@Worker.ProcessOrderAt, Low(Orders), High(Orders));
+Batch.WaitFor;
+```
+
+Here `Worker.ProcessOrderAt(Index: Integer)` reads `Orders[Index]`.
+Check `Batch.FailedCount` and `Batch.CancelledCount` before using the results.
 
 ## Related
 

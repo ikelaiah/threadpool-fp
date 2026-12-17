@@ -1,8 +1,6 @@
 # Contracts & Limitations
 
-This page states the cross-cutting guarantees both pools honour, and the
-boundaries the library deliberately does not cross. Use it as the court of
-appeal when the guides and API pages disagree with something you observed.
+Use this page to check what both pools guarantee and where the caller must coordinate work.
 
 ## The two pools at a glance
 
@@ -47,7 +45,7 @@ processors.
 
 ## WaitForAll guarantees
 
-- Blocks until every callback accepted before the call returns has finished (completed, failed, or cancelled).
+- Waits for the pool to reach zero outstanding items. Another producer can submit again before the waiting thread resumes.
 - Returns `False` only if a finite timeout expired with work still pending.
 - It is **not an admission barrier**: concurrent producers may submit more work before or during the wait. Use `Shutdown` for an atomic barrier.
 
@@ -61,7 +59,7 @@ processors.
 
 ## Error containment
 
-- Worker exceptions are captured, never propagated to the submitting thread, and always recorded in `LastError` plus the capped `Errors` collection; they do not stop the pool.
+- Workers record failures in `LastError` and the capped `Errors` collection. `ParallelFor` and `ParallelForEach` also raise `EParallelForError` on the caller after all its chunks finish.
 - `OnError` fires synchronously on the worker, outside the error lock. Handler exceptions are contained: they cannot terminate a worker or skip completion accounting.
 - **Callbacks and handlers have no execution deadline.** A blocking callback or handler occupies a worker indefinitely and delays `WaitForAll` and `Shutdown`. Add application-level timeouts or cancellation to operations that may block.
 
@@ -72,7 +70,7 @@ tpsAccepting -> tpsDraining -> tpsStopped
 ```
 
 - `Shutdown` stops admission, drains accepted work, joins workers, then publishes `tpsStopped`. It is idempotent and never called from a worker (that raises `EThreadPoolShutdown`).
-- After `Shutdown`, all submission methods raise `EThreadPoolShutdown`.
+- After `Shutdown`, submitting work raises `EThreadPoolShutdown`. Empty ranges submit nothing.
 - Destruction calls `Shutdown` automatically.
 - A callback waiting on its own task handle raises `EThreadPoolDeadlock`; the bounded pool rejects `SubmitRange` from its own workers with the same exception.
 
@@ -85,7 +83,7 @@ tpsAccepting -> tpsDraining -> tpsStopped
 
 ## Thread-safety promises
 
-- All submission, monitoring, and error-reading methods are safe from any thread.
+- Multiple producers may submit concurrently. A nonempty `ParallelFor` or `ParallelForEach` on a worker of the target pool raises `EThreadPoolDeadlock`.
 - Multiple threads may wait on one task or batch.
 - The library protects its own internals only; shared application data needs the usual Free Pascal synchronization.
 

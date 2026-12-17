@@ -8,15 +8,17 @@ public surface and the shared declarations behind the API reference pages.
 | Unit | Level | Purpose |
 | --- | --- | --- |
 | `ThreadPool.Types` | Shared | Callback types, `IThreadPool`, `TThreadPoolBase`, lifecycle and error declarations, constants |
-| `ThreadPool.Simple` | Public | `TSimpleThreadPool`, `GlobalThreadPool` |
+| `ThreadPool.Simple` | Public | `TSimpleThreadPool`, `GlobalThreadPool`, standalone `ParallelFor` and `ParallelForEach` |
+| `ThreadPool.Loops` | Shared | `TThreadPoolLoopBase`, item callbacks and collection traversal for both pools |
 | `ThreadPool.Tasks` | Public | `IThreadPoolTask`, `IThreadPoolTaskBatch`, `SubmitRange` machinery, `IThreadPoolTaskSource` |
 | `ThreadPool.ProducerConsumer` | Public | `TProducerConsumerThreadPool`, bounded queue, `TBackpressureConfig` |
 | `ThreadPool.Internal.WorkItems` | Internal | Shared callback work item used by both pools |
 
-Family users typically `uses ThreadPool.Simple` (and `ThreadPool.Tasks` when
-they declare task or batch variables). `ThreadPool.ProducerConsumer` is added
-only for bounded pools. `ThreadPool.Internal.WorkItems` is implementation
-support; applications should not construct work items directly.
+Start with `ThreadPool.Simple`. Add `ThreadPool.Tasks` for task or batch
+variables and `ThreadPool.ProducerConsumer` for bounded pools. You only
+need to import `ThreadPool.Loops` directly if you want to name a type
+from it. Both pool classes inherit collection loops from `TThreadPoolLoopBase`,
+which extends `TThreadPoolBase`.
 
 ## Callback types
 
@@ -27,7 +29,9 @@ TThreadProcedureIndex = procedure(Index: Integer);
 TThreadMethodIndex    = procedure(Index: Integer) of object;
 ```
 
-See [Callback Forms](../guides/callback-forms.md).
+`ParallelForEach` passes the item itself. See the
+[item callback signatures](tasks-api.md#parallelforeach) and
+[callback guide](../guides/callback-forms.md).
 
 ## Error callback
 
@@ -172,7 +176,8 @@ application code.
 | --- | --- |
 | `EThreadPoolShutdown` | Submitting after `Shutdown` began; `Shutdown` from a pool worker |
 | `EQueueFullException` | Bounded `Queue`/`Submit` waiting past their deadline |
-| `EThreadPoolDeadlock` | A callback waits on its own task; bounded `SubmitRange` from a pool worker |
+| `EThreadPoolDeadlock` | Self-wait, same-pool `ParallelFor` or `ParallelForEach`, or same-pool bounded `SubmitRange` for nonempty ranges |
+| `EParallelForError` | One or more loop chunks failed. Raised on the caller after the loop finishes. |
 | `EThreadPoolTaskSubmission` | A `SubmitRange` chunk was not accepted |
 | `EArgumentOutOfRangeException` | Negative range chunk size; invalid queue capacity; invalid task index |
 

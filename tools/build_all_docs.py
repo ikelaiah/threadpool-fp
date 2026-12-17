@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from build_docs import build_site
+from build_docs import build_site, write_offline_archive
 
 
 def load_versions(path: Path) -> tuple[str, list[dict[str, str]]]:
@@ -62,21 +62,21 @@ def build_all(
                 run_git(root, ["worktree", "add", "--detach", str(worktree), entry["source_ref"]])
                 source_root = worktree
             try:
-                archive = None
-                if release == current and offline_dir is not None:
-                    archive = offline_dir / f"threadpool-fp-docs-{release}.zip"
                 page_count += build_site(
                     source_root / "docs",
                     site_root / release,
                     site_root,
                     versions_path,
-                    offline_archive=archive,
                     release=release,
                 )
             finally:
                 if worktree is not None:
                     run_git(root, ["worktree", "remove", "--force", str(worktree)])
                     shutil.rmtree(worktree, ignore_errors=True)
+    # The version selector must work offline regardless of manifest order.
+    if offline_dir is not None:
+        archive = offline_dir / f"threadpool-fp-docs-{current}.zip"
+        write_offline_archive(site_root, archive, current)
     print(f"Built {len(versions)} documentation release path(s), {page_count} page(s) total")
     return len(versions)
 
@@ -90,7 +90,7 @@ def main() -> int:
     build_mode.add_argument(
         "--development-current",
         action="store_true",
-        help="Build the declared current version from this checkout (the default); historical versions use source_ref tags.",
+        help="Build the declared current version from this checkout (the default); historical versions use their pinned source refs.",
     )
     build_mode.add_argument(
         "--released",

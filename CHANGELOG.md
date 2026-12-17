@@ -4,6 +4,36 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+## [0.10.0] - Release candidate
+
+[Release notes and upgrade guide](docs/history/release-notes-v0.10.0.md)
+
+### Added
+
+- `ParallelFor` runs an inclusive range on either pool. `ParallelForEach`
+  passes values from arrays and lists directly to a procedure or method.
+  Both wait for their own chunks and report failures as `EParallelForError`.
+- Arrays use direct reads. Ordinary lists default to a shallow copy and
+  support `ReadOnlyList` for stable inputs with thread-safe getters.
+  Pointer and generic thread lists support locked traversal and `ListSnapshot`.
+- Each pool can reuse snapshot arrays across changing list sizes and
+  simultaneous callers. `ConfigureSnapshotCache`, `SnapshotCacheInfo` and
+  `ResetSnapshotCacheStats` control storage and measure reuse.
+- Five runnable recipes, illustrated benchmark guides with raw timings,
+  and an optional `--table` benchmark view. The default output stays compatible.
+
+### Fixed
+
+- Failed range submissions cancel pending chunks and wait for running
+  chunks before propagating the error. Callers can then release callback data.
+- Workers record task failure even when a callback raises a Pascal object
+  outside the `Exception` hierarchy.
+- Corrected resource cleanup in examples and verified the manual's displayed
+  results against their expected output files.
+- Offline documentation now includes every manual in the version selector.
+
 ## [0.9.1] - 2026-08-14
 
 ### Added

@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 
@@ -82,6 +83,32 @@ class BuildAllDocsTests(unittest.TestCase):
             self.assertEqual(1, count)
             self.assertTrue((root / "site" / "0.9.1" / "index.html").is_file())
             self.assertTrue((root / "artifacts" / "threadpool-fp-docs-0.9.1.zip").is_file())
+
+    def test_offline_archive_includes_history_when_current_is_listed_first(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.git(root, "init")
+            self.write_release_source(root, "Historical manual", "<svg/>")
+            self.git(root, "add", ".")
+            self.git(root, "-c", "user.name=Docs", "-c", "user.email=docs@example.invalid",
+                     "commit", "-m", "Historical manual")
+            self.git(root, "tag", "v0.9.1")
+
+            source = root / "docs"
+            (source / "index.md").write_text("# Current manual\n", encoding="utf-8")
+            layout = source / "layout.json"
+            layout.write_text(layout.read_text(encoding="utf-8").replace("0.9.1", "0.10.0"), encoding="utf-8")
+            versions = source / "versions.json"
+            metadata = json.loads(versions.read_text(encoding="utf-8"))
+            metadata["current"] = "0.10.0"
+            metadata["versions"].insert(0, {"release": "0.10.0", "source_ref": "v0.10.0"})
+            versions.write_text(json.dumps(metadata), encoding="utf-8")
+
+            build_all(root, root / "site", root / "artifacts")
+            name = "threadpool-fp-docs-0.10.0"
+            with zipfile.ZipFile(root / "artifacts" / f"{name}.zip") as archive:
+                self.assertIn(b"Current manual", archive.read(f"{name}/0.10.0/index.html"))
+                self.assertIn(b"Historical manual", archive.read(f"{name}/0.9.1/index.html"))
 
     def test_released_mode_reads_current_docs_and_assets_from_the_declared_tag(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

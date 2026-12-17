@@ -13,10 +13,16 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 
-from build_docs import build_site  # noqa: E402
+from build_docs import build_site, render_inline  # noqa: E402
 
 
 class BuildDocsTests(unittest.TestCase):
+    def test_inline_code_keeps_operators_literal_and_escapes_once(self) -> None:
+        self.assertEqual(
+            "<code>First &gt; Last</code> and <code>n * m * k</code>",
+            render_inline("`First > Last` and `n * m * k`", str),
+        )
+
     def write_fixture(self, root: Path) -> tuple[Path, Path, Path]:
         source = root / "docs"
         output = root / "site" / "0.9.1"

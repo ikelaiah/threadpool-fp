@@ -30,6 +30,8 @@ pool it uses the same compatibility timeout as `Queue` and raises
 
 ## Task states
 
+![A pending task can be cancelled. A running task either completes or fails. All three outcomes release waiters.](../assets/task-states.svg)
+
 | State | Meaning |
 | --- | --- |
 | `ttsPending` | Accepted but no worker has claimed it |

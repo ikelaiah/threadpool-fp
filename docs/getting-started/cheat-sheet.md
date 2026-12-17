@@ -1,6 +1,6 @@
 # ThreadPool for Free Pascal — cheat sheet
 
-Quick reference for v0.9.1. For full contracts, use the
+Quick reference for v0.10.0. For full contracts, use the
 [Simple API](../reference/simple-api.md) or
 [Producer-Consumer API](../reference/producer-consumer-api.md). Task handles,
 batches, ranges, and cancellation are covered by the
@@ -17,7 +17,9 @@ batches, ranges, and cancellation are covered by the
 | Inspect bounded queue usage | `QueueCount`, `QueueCapacity`, and `QueueLoadFactor` |
 | Observe or cancel one pending task | `Submit` and `IThreadPoolTask` |
 | Coordinate related task handles | `IThreadPoolTaskBatch` |
-| Process an integer range efficiently | `SubmitRange` |
+| Process each value in an array or list | `ParallelForEach(Items, @ProcessItem)` |
+| Work with indexes and read results immediately | `ParallelFor(First, Last, @ProcessItem)` |
+| Start a range and wait later | `Pool.SubmitRange(@ProcessItem, First, Last)` |
 
 ## Import correctly
 
@@ -101,6 +103,48 @@ WriteLn(Batch.FinishedCount, '/', Batch.Count);
 
 `Batch.CancelPending` returns the number of pending tasks it cancelled. A wait
 uses the batch entries present when the call starts and one overall timeout.
+
+## Process items directly
+
+```pascal
+ParallelForEach(FileNames, @ProcessFile);
+Pool.ParallelForEach(FileNames, @Importer.ProcessFile, 10);
+ParallelForEach(Files, @ProcessFile, ReadOnlyList);  // stable TStringList
+```
+
+For a string array or `TStringList`, declare `procedure ProcessFile(const FileName: string)`.
+Keep arrays and `ReadOnlyList` inputs alive and unchanged until return.
+Ordinary list calls take a shallow snapshot. See
+[records and typed lists](../guides/ranges.md#records-and-typed-lists).
+
+For `specialize TThreadList<Integer>` from `Generics.Collections`, declare
+`procedure Visit(Value: Integer)`. The generic call needs only the item type.
+
+```pascal
+specialize ParallelForEach<Integer>(Numbers, @Visit);
+specialize ParallelForEach<Integer>(Numbers, @Visit, ListSnapshot);
+```
+
+For `Classes.TThreadList`, the callback takes a pointer.
+
+```pascal
+ParallelForEach(Shared, @VisitPointer);                // Hold until done
+ParallelForEach(Shared, @VisitPointer, ListSnapshot);  // Unlock before callbacks
+```
+
+Both list types hold the lock by default. Use `ListSnapshot` if a callback
+needs that lock. Keep referenced data alive in either mode. See [choosing a mode](../guides/ranges.md#choosing-a-tthreadlist-mode).
+
+## Run a parallel loop
+
+```pascal
+ParallelFor(Low(Items), High(Items), @ProcessItem);
+Pool.ParallelFor(1, 100, @Worker.ProcessItem, 10);
+```
+
+Both calls wait for their own chunks. Catch `EParallelForError` from
+`ThreadPool.Tasks` for callback failures. Call from outside the target pool.
+See [Parallel loops and ranges](../guides/ranges.md).
 
 ## Submit a chunked range
 
@@ -205,5 +249,5 @@ On Windows, run `tests/TestRunner.exe` in the final command.
 - [Choose a Pool](choosing-a-pool.md)
 - [Beginner Guide](beginner-guide.md)
 - [Examples guide](../../examples/README.md)
-- [Help with v0.9.1 release notes](../history/release-notes-v0.9.1.md)
+- [What’s new in v0.10.0](../history/release-notes-v0.10.0.md)
 - [Changelog](../../CHANGELOG.md)

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="622" viewBox="0 0 760 622"
+     role="img" aria-labelledby="title desc">
+  <title id="title">CRC-32 time per 8 MiB batch for a typed list</title>
+  <desc id="desc">Direct ParallelForEach and ParallelFor have similar times at all three sizes. Skipping the snapshot saves 1.99 milliseconds for 64-byte blocks. The serial loop takes over 25 milliseconds in every case.</desc>
+  <rect width="760" height="622" rx="16" fill="#0d1b3c"/>
+  <g font-family="Segoe UI, sans-serif" fill="#f4f7ff">
+    <text x="28" y="43" font-size="27" font-weight="700">Reading the same 8 MiB from a list</text>
+    <text x="28" y="75" font-size="19" fill="#c9d7f3">Time per batch · median of 12 samples · shorter is faster</text>
+    <g stroke="#354967" stroke-width="1.5">
+      <path d="M206 125V594 M346 125V594 M486 125V594 M626 125V594"/>
+      <path d="M28 279H732 M28 442H732"/>
+    </g>
+    <g font-size="18" fill="#c9d7f3" text-anchor="middle">
+      <text x="206" y="111">0</text>
+      <text x="346" y="111">10 ms</text>
+      <text x="486" y="111">20 ms</text>
+      <text x="626" y="111">30 ms</text>
+    </g>
+    <g transform="translate(0 143)">
+      <text x="28" font-size="21" font-weight="700">64 B blocks</text>
+      <text x="28" y="29" font-family="Consolas, monospace" font-size="19" fill="#c9d7f3">for..in</text>
+      <rect x="206" y="14" width="361.65" height="18" rx="4" fill="#c9d7f3"/>
+      <text x="577.65" y="29" font-size="18" font-weight="600">25.83 ms</text>
+      <text x="28" y="58" font-family="Consolas, monospace" font-size="19" fill="#66e2d0">ParallelFor</text>
+      <rect x="206" y="43" width="100.53" height="18" rx="4" fill="#66e2d0"/>
+      <text x="316.53" y="58" font-size="18" font-weight="600">7.18 ms</text>
+      <text x="28" y="87" font-family="Consolas, monospace" font-size="19" fill="#bbaaff">ReadOnlyList</text>
+      <rect x="206" y="72" width="98.46" height="18" rx="4" fill="#bbaaff"/>
+      <text x="314.46" y="87" font-size="18" font-weight="600">7.03 ms</text>
+      <text x="28" y="116" font-family="Consolas, monospace" font-size="19" fill="#fbca72">Snapshot</text>
+      <rect x="206" y="101" width="126.29" height="18" rx="4" fill="#fbca72"/>
+      <text x="342.29" y="116" font-size="18" font-weight="600">9.02 ms</text>
+    </g>
+    <g transform="translate(0 306)">
+      <text x="28" font-size="21" font-weight="700">4 KiB blocks</text>
+      <text x="28" y="29" font-family="Consolas, monospace" font-size="19" fill="#c9d7f3">for..in</text>
+      <rect x="206" y="14" width="438.53" height="18" rx="4" fill="#c9d7f3"/>
+      <text x="654.53" y="29" font-size="18" font-weight="600">31.32 ms</text>
+      <text x="28" y="58" font-family="Consolas, monospace" font-size="19" fill="#66e2d0">ParallelFor</text>
+      <rect x="206" y="43" width="113.49" height="18" rx="4" fill="#66e2d0"/>
+      <text x="329.49" y="58" font-size="18" font-weight="600">8.11 ms</text>
+      <text x="28" y="87" font-family="Consolas, monospace" font-size="19" fill="#bbaaff">ReadOnlyList</text>
+      <rect x="206" y="72" width="113.37" height="18" rx="4" fill="#bbaaff"/>
+      <text x="329.37" y="87" font-size="18" font-weight="600">8.10 ms</text>
+      <text x="28" y="116" font-family="Consolas, monospace" font-size="19" fill="#fbca72">Snapshot</text>
+      <rect x="206" y="101" width="114.36" height="18" rx="4" fill="#fbca72"/>
+      <text x="330.36" y="116" font-size="18" font-weight="600">8.17 ms</text>
+    </g>
+    <g transform="translate(0 469)">
+      <text x="28" font-size="21" font-weight="700">128 KiB blocks</text>
+      <text x="28" y="29" font-family="Consolas, monospace" font-size="19" fill="#c9d7f3">for..in</text>
+      <rect x="206" y="14" width="438.65" height="18" rx="4" fill="#c9d7f3"/>
+      <text x="654.65" y="29" font-size="18" font-weight="600">31.33 ms</text>
+      <text x="28" y="58" font-family="Consolas, monospace" font-size="19" fill="#66e2d0">ParallelFor</text>
+      <rect x="206" y="43" width="113.93" height="18" rx="4" fill="#66e2d0"/>
+      <text x="329.93" y="58" font-size="18" font-weight="600">8.14 ms</text>
+      <text x="28" y="87" font-family="Consolas, monospace" font-size="19" fill="#bbaaff">ReadOnlyList</text>
+      <rect x="206" y="72" width="114.49" height="18" rx="4" fill="#bbaaff"/>
+      <text x="330.49" y="87" font-size="18" font-weight="600">8.18 ms</text>
+      <text x="28" y="116" font-family="Consolas, monospace" font-size="19" fill="#fbca72">Snapshot</text>
+      <rect x="206" y="101" width="114.30" height="18" rx="4" fill="#fbca72"/>
+      <text x="330.30" y="116" font-size="18" font-weight="600">8.16 ms</text>
+    </g>
+  </g>
+</svg>

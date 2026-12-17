@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="515" viewBox="0 0 760 515"
+     role="img" aria-labelledby="title desc">
+  <title id="title">Same input, 64 times as many records</title>
+  <desc id="desc">All three loops took about 8 ms for 2,048 records. With 131,072 records, locked took 7.01 ms, the previous snapshot took 8.88 ms and the optimized snapshot took 7.43 ms.</desc>
+  <rect width="760" height="515" rx="16" fill="#0d1b3c"/>
+  <g font-family="Segoe UI, sans-serif" fill="#f4f7ff" font-size="18">
+    <text x="28" y="43" font-size="27" font-weight="700">Same input, 64 times as many records</text>
+    <text x="28" y="75" fill="#c9d7f3">Median loop time · 8 MiB of data · two readers and two writers</text>
+    <g text-anchor="middle" font-size="16" fill="#c9d7f3">
+      <text x="152" y="117">0 ms</text>
+      <text x="256" y="117">2 ms</text>
+      <text x="360" y="117">4 ms</text>
+      <text x="464" y="117">6 ms</text>
+      <text x="568" y="117">8 ms</text>
+      <text x="672" y="117">10 ms</text>
+    </g>
+    <g transform="translate(0 155)">
+      <text x="28" y="0" font-size="21" font-weight="700">2,048 blocks × 4 KiB</text>
+      <text x="732" y="0" text-anchor="end" fill="#c9d7f3">48 KiB snapshot</text>
+      <path d="M152 17V144 M256 17V144 M360 17V144 M464 17V144 M568 17V144 M672 17V144" stroke="#374d73"/>
+      <text x="28" y="44">Locked</text>
+      <rect x="152" y="26" width="418.23" height="24" rx="5" fill="#fbca72"/>
+      <text x="582.23" y="44" font-weight="700" fill="#fbca72">8.04 ms</text>
+      <text x="28" y="86">Previous</text>
+      <rect x="152" y="68" width="418.63" height="24" rx="5" fill="#adbaf6"/>
+      <text x="582.63" y="86" font-weight="700" fill="#adbaf6">8.05 ms</text>
+      <text x="28" y="128">Optimized</text>
+      <rect x="152" y="110" width="415.85" height="24" rx="5" fill="#66e2d0"/>
+      <text x="579.85" y="128" font-weight="700" fill="#66e2d0">8.00 ms</text>
+    </g>
+    <g transform="translate(0 350)">
+      <text x="28" y="0" font-size="21" font-weight="700">131,072 blocks × 64 B</text>
+      <text x="732" y="0" text-anchor="end" fill="#c9d7f3">3 MiB snapshot</text>
+      <path d="M152 17V144 M256 17V144 M360 17V144 M464 17V144 M568 17V144 M672 17V144" stroke="#374d73"/>
+      <text x="28" y="44">Locked</text>
+      <rect x="152" y="26" width="364.63" height="24" rx="5" fill="#fbca72"/>
+      <text x="528.63" y="44" font-weight="700" fill="#fbca72">7.01 ms</text>
+      <text x="28" y="86">Previous</text>
+      <rect x="152" y="68" width="461.82" height="24" rx="5" fill="#adbaf6"/>
+      <text x="625.82" y="86" font-weight="700" fill="#adbaf6">8.88 ms</text>
+      <text x="28" y="128">Optimized</text>
+      <rect x="152" y="110" width="386.29" height="24" rx="5" fill="#66e2d0"/>
+      <text x="550.29" y="128" font-weight="700" fill="#66e2d0">7.43 ms</text>
+    </g>
+    <path d="M28 319H732" stroke="#374d73"/>
+  </g>
+</svg>

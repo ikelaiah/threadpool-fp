@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="530" viewBox="0 0 760 530"
+     role="img" aria-labelledby="title desc">
+  <title id="title">Three limits control what the pool keeps</title>
+  <desc id="desc">After four 3 MiB snapshots the default pool retains 12 MiB. Two slots or a 6 MiB total allow two buffers. A 2 MiB cap on each buffer excludes all four.</desc>
+  <rect width="760" height="530" rx="16" fill="#0d1b3c"/>
+  <g font-family="Segoe UI, sans-serif" fill="#f4f7ff" font-size="18">
+    <text x="28" y="43" font-size="27" font-weight="700">Three limits control what the pool keeps</text>
+    <text x="28" y="76" fill="#c9d7f3">Four callers each return a 3 MiB buffer. How many can stay idle?</text>
+    <text x="28" y="127" font-size="16" fill="#c9d7f3">Pool settings</text>
+    <text x="319" y="127" font-size="16" fill="#c9d7f3">Each box = 3 MiB</text>
+    <text x="731" y="127" font-size="16" fill="#c9d7f3" text-anchor="end">Retained</text>
+    <g transform="translate(0 147)">
+      <text x="28" y="20" font-weight="700" font-size="20">Default</text>
+      <text x="28" y="46" font-size="17" fill="#c9d7f3">4 slots · 16 MiB total</text>
+      <rect x="319" y="5" width="62" height="43" rx="6" fill="#66e2d0"/>
+      <rect x="389" y="5" width="62" height="43" rx="6" fill="#66e2d0"/>
+      <rect x="459" y="5" width="62" height="43" rx="6" fill="#66e2d0"/>
+      <rect x="529" y="5" width="62" height="43" rx="6" fill="#66e2d0"/>
+      <text x="731" y="34" text-anchor="end" font-size="22" font-weight="700" fill="#66e2d0">12 MiB</text>
+    </g>
+    <g transform="translate(0 227)">
+      <text x="28" y="20" font-weight="700" font-size="20">Two slots</text>
+      <text x="28" y="46" font-size="17" fill="#c9d7f3">2 slots · 16 MiB total</text>
+      <rect x="319" y="5" width="62" height="43" rx="6" fill="#66e2d0"/>
+      <rect x="389" y="5" width="62" height="43" rx="6" fill="#66e2d0"/>
+      <rect x="459" y="5" width="62" height="43" rx="6" fill="#2b4268"/>
+      <path d="M483 19l14 14m0 -14l-14 14" stroke="#adc0e0" stroke-width="2.5"/>
+      <rect x="529" y="5" width="62" height="43" rx="6" fill="#2b4268"/>
+      <path d="M553 19l14 14m0 -14l-14 14" stroke="#adc0e0" stroke-width="2.5"/>
+      <text x="731" y="34" text-anchor="end" font-size="22" font-weight="700" fill="#66e2d0">6 MiB</text>
+    </g>
+    <g transform="translate(0 307)">
+      <text x="28" y="20" font-weight="700" font-size="20">6 MiB total</text>
+      <text x="28" y="46" font-size="17" fill="#c9d7f3">4 slots · 6 MiB total</text>
+      <rect x="319" y="5" width="62" height="43" rx="6" fill="#66e2d0"/>
+      <rect x="389" y="5" width="62" height="43" rx="6" fill="#66e2d0"/>
+      <rect x="459" y="5" width="62" height="43" rx="6" fill="#2b4268"/>
+      <path d="M483 19l14 14m0 -14l-14 14" stroke="#adc0e0" stroke-width="2.5"/>
+      <rect x="529" y="5" width="62" height="43" rx="6" fill="#2b4268"/>
+      <path d="M553 19l14 14m0 -14l-14 14" stroke="#adc0e0" stroke-width="2.5"/>
+      <text x="731" y="34" text-anchor="end" font-size="22" font-weight="700" fill="#66e2d0">6 MiB</text>
+    </g>
+    <g transform="translate(0 387)">
+      <text x="28" y="20" font-weight="700" font-size="20">2 MiB per buffer</text>
+      <text x="28" y="46" font-size="17" fill="#c9d7f3">Each array exceeds the limit</text>
+      <rect x="319" y="5" width="62" height="43" rx="6" fill="#2b4268"/>
+      <path d="M343 19l14 14m0 -14l-14 14" stroke="#adc0e0" stroke-width="2.5"/>
+      <rect x="389" y="5" width="62" height="43" rx="6" fill="#2b4268"/>
+      <path d="M413 19l14 14m0 -14l-14 14" stroke="#adc0e0" stroke-width="2.5"/>
+      <rect x="459" y="5" width="62" height="43" rx="6" fill="#2b4268"/>
+      <path d="M483 19l14 14m0 -14l-14 14" stroke="#adc0e0" stroke-width="2.5"/>
+      <rect x="529" y="5" width="62" height="43" rx="6" fill="#2b4268"/>
+      <path d="M553 19l14 14m0 -14l-14 14" stroke="#adc0e0" stroke-width="2.5"/>
+      <text x="731" y="34" text-anchor="end" font-size="22" font-weight="700" fill="#fbca72">0 MiB</text>
+    </g>
+    <path d="M28 464H732" stroke="#38517c"/>
+    <text x="28" y="499" fill="#c9d7f3">All four calls still run. The limits apply to storage kept after they finish.</text>
+  </g>
+</svg>

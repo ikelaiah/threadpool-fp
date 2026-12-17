@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="730" viewBox="0 0 760 730"
+     role="img" aria-labelledby="title desc">
+  <title id="title">How much time did the counters add?</title>
+  <desc id="desc">Median elapsed times with four idle slots went from 28.16 to 29.13 ms for plain records and from 68.53 to 71.17 ms for two-string records. A timed read per caller produced medians of 28.71 and 71.02 ms.</desc>
+  <rect width="760" height="730" rx="16" fill="#0d1b3c"/>
+  <g font-family="Segoe UI, sans-serif" fill="#f4f7ff" font-size="18">
+    <text x="28" y="43" font-size="27" font-weight="700">How much time did the counters add?</text>
+    <text x="28" y="75" fill="#c9d7f3">Median time until the last of four callers returned · milliseconds</text>
+    <rect x="28" y="102" width="17" height="17" rx="4" fill="#adbaf6"/>
+    <text x="55" y="117" font-size="17">Before counters</text>
+    <rect x="265" y="102" width="17" height="17" rx="4" fill="#66e2d0"/>
+    <text x="292" y="117" font-size="17">Counters</text>
+    <rect x="438" y="102" width="17" height="17" rx="4" fill="#fbca72"/>
+    <text x="465" y="117" font-size="17">Counters + one read per call</text>
+    <path d="M213 167V617" stroke="#344b74"/>
+    <text x="213" y="155" text-anchor="middle" font-size="16" fill="#c9d7f3">0 ms</text>
+    <path d="M327 167V617" stroke="#344b74"/>
+    <text x="327" y="155" text-anchor="middle" font-size="16" fill="#c9d7f3">20 ms</text>
+    <path d="M441 167V617" stroke="#344b74"/>
+    <text x="441" y="155" text-anchor="middle" font-size="16" fill="#c9d7f3">40 ms</text>
+    <path d="M555 167V617" stroke="#344b74"/>
+    <text x="555" y="155" text-anchor="middle" font-size="16" fill="#c9d7f3">60 ms</text>
+    <path d="M669 167V617" stroke="#344b74"/>
+    <text x="669" y="155" text-anchor="middle" font-size="16" fill="#c9d7f3">80 ms</text>
+    <text x="28" y="215" font-weight="700" font-size="17">Plain records</text>
+    <text x="28" y="241" font-size="17" fill="#c9d7f3">2 idle slots</text>
+    <rect x="213" y="181" width="166.91" height="20" rx="4" fill="#adbaf6"/>
+    <text x="390.91" y="197" fill="#adbaf6" font-weight="700" font-size="17">29.28</text>
+    <rect x="213" y="210" width="162.29" height="20" rx="4" fill="#66e2d0"/>
+    <text x="386.29" y="226" fill="#66e2d0" font-weight="700" font-size="17">28.47</text>
+    <rect x="213" y="239" width="164.63" height="20" rx="4" fill="#fbca72"/>
+    <text x="388.63" y="255" fill="#fbca72" font-weight="700" font-size="17">28.88</text>
+    <text x="28" y="329" font-weight="700" font-size="17">Plain records</text>
+    <text x="28" y="355" font-size="17" fill="#c9d7f3">4 idle slots</text>
+    <rect x="213" y="295" width="160.53" height="20" rx="4" fill="#adbaf6"/>
+    <text x="384.53" y="311" fill="#adbaf6" font-weight="700" font-size="17">28.16</text>
+    <rect x="213" y="324" width="166.06" height="20" rx="4" fill="#66e2d0"/>
+    <text x="390.06" y="340" fill="#66e2d0" font-weight="700" font-size="17">29.13</text>
+    <rect x="213" y="353" width="163.62" height="20" rx="4" fill="#fbca72"/>
+    <text x="387.62" y="369" fill="#fbca72" font-weight="700" font-size="17">28.71</text>
+    <text x="28" y="443" font-weight="700" font-size="17">Two-string records</text>
+    <text x="28" y="469" font-size="17" fill="#c9d7f3">2 idle slots</text>
+    <rect x="213" y="409" width="402.20" height="20" rx="4" fill="#adbaf6"/>
+    <text x="626.20" y="425" fill="#adbaf6" font-weight="700" font-size="17">70.56</text>
+    <rect x="213" y="438" width="419.89" height="20" rx="4" fill="#66e2d0"/>
+    <text x="643.89" y="454" fill="#66e2d0" font-weight="700" font-size="17">73.66</text>
+    <rect x="213" y="467" width="411.40" height="20" rx="4" fill="#fbca72"/>
+    <text x="635.40" y="483" fill="#fbca72" font-weight="700" font-size="17">72.18</text>
+    <text x="28" y="557" font-weight="700" font-size="17">Two-string records</text>
+    <text x="28" y="583" font-size="17" fill="#c9d7f3">4 idle slots</text>
+    <rect x="213" y="523" width="390.64" height="20" rx="4" fill="#adbaf6"/>
+    <text x="614.64" y="539" fill="#adbaf6" font-weight="700" font-size="17">68.53</text>
+    <rect x="213" y="552" width="405.64" height="20" rx="4" fill="#66e2d0"/>
+    <text x="629.64" y="568" fill="#66e2d0" font-weight="700" font-size="17">71.17</text>
+    <rect x="213" y="581" width="404.79" height="20" rx="4" fill="#fbca72"/>
+    <text x="628.79" y="597" fill="#fbca72" font-weight="700" font-size="17">71.02</text>
+    <path d="M28 633H732" stroke="#38517c"/>
+    <text x="28" y="669" fill="#c9d7f3">96 groups per bar · four workers · two readers · two writers</text>
+    <text x="28" y="699" fill="#c9d7f3">Compare bars within a row. The two workloads process different inputs.</text>
+  </g>
+</svg>

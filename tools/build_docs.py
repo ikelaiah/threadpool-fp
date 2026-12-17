@@ -410,7 +410,7 @@ def render_inline(text: str, resolve_link, resolve_image=None) -> str:
     rendered = html.escape(
         IMAGE_PATTERN.sub(render_image, LINK_PATTERN.sub(render_link, text))
     )
-    rendered = re.sub(r"`([^`]+)`", lambda match: f"<code>{html.escape(match.group(1))}</code>", rendered)
+    rendered = re.sub(r"`([^`]+)`", lambda match: stash(f"<code>{match.group(1)}</code>"), rendered)
     rendered = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", rendered)
     rendered = re.sub(r"(?<!\*)\*([^*]+)\*", r"<em>\1</em>", rendered)
     for index, token in enumerate(tokens):

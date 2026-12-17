@@ -1,8 +1,6 @@
 # Installation & Quick Start
 
-ThreadPool-FP has **no external dependencies**. It uses only the Free Pascal
-run-time library and FCL, so installation is a search path, not a package
-hunt.
+ThreadPool-FP only needs the Free Pascal run-time library and FCL.
 
 ## Requirements
 
@@ -34,59 +32,59 @@ automatically.
 
 ## Quick start
 
-The smallest complete program:
+Run this [complete example](../../examples/documentation/13_parallel_for.pas) from
+the repository root with Free Pascal 3.2.2 or later.
+
+```sh
+fpc "-Fu./src" examples/documentation/13_parallel_for.pas
+./examples/documentation/13_parallel_for
+```
+
+On Windows, run `.\examples\documentation\13_parallel_for.exe` after compiling.
 
 ```pascal
-program HelloThreadPool;
+program ParallelSquares;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$J-}
 
 uses
-  {$IFDEF UNIX}
-  cthreads, // must be first on Linux and macOS
-  {$ENDIF}
+  {$IFDEF UNIX}cthreads,{$ENDIF}
   ThreadPool.Simple;
 
-procedure ProcessItem(Index: Integer);
+var
+  Squares: array[1..6] of Integer;
+  I: Integer;
+
+procedure Square(Index: Integer);
 begin
-  WriteLn('Processed item ', Index);
+  Squares[Index] := Index * Index;
 end;
 
-var
-  I: Integer;
 begin
-  for I := 1 to 5 do
-    GlobalThreadPool.Queue(@ProcessItem, I);
+  ParallelFor(Low(Squares), High(Squares), @Square);
 
-  GlobalThreadPool.WaitForAll;
+  Write('Squares =');
+  for I := Low(Squares) to High(Squares) do
+    Write(' ', Squares[I]);
+  WriteLn;
 end.
 ```
 
-Save this as `HelloThreadPool.pas` and compile with FPC only:
-
-```bash
-fpc -Fu./src HelloThreadPool.pas
-```
-
-Run it and you will see five lines such as:
-
 ```text
-Processed item 3
-Processed item 1
-Processed item 5
-Processed item 2
-Processed item 4
+Squares = 1 4 9 16 25 36
 ```
 
-The five callbacks run across the pool's workers, so **their output order may
-change between runs**. That is expected and is the point: the callbacks run
-concurrently.
+Each call to `Square` writes one array element. `ParallelFor` waits for this
+loop, so the caller can print the results in order. Both bounds are included.
+If a callback raises, the other chunks finish before `ParallelFor` raises
+`EParallelForError` on the caller. See [parallel loops and ranges](../guides/ranges.md).
 
 ## What just happened?
 
-- `GlobalThreadPool` is a ready-to-use process-wide pool owned by the unit. Do not free it; the unit manages its lifetime.
-- `Queue(@ProcessItem, I)` enqueues one call that will run on a worker thread.
-- `GlobalThreadPool.WaitForAll` blocks until every accepted callback has finished, so the program does not exit while work is still running.
+- `Low(Squares)` and `High(Squares)` give the first and last valid indexes.
+- `@Square` passes a procedure to the pool. A worker calls it once for each assigned index.
+- The unit owns `GlobalThreadPool`. You can use `ParallelFor` without creating or freeing a pool.
+- On a checkout of v0.9.1, use [SubmitRange](../guides/ranges.md) followed by `Batch.WaitFor`. `ParallelFor` requires v0.10.0 or later.
 
 ## Next steps
 

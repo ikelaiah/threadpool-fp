@@ -48,9 +48,10 @@ as release notes, archived plans, and decision records should land there.
 2. Build and run it (`python tools/test_docs_examples.py`) so the `.output`
    file is correct, and run it a few times to confirm the output is stable.
 3. Add a section to `docs/guides/recipes.md` whose Pascal block is
-   byte-identical to the program and ends with a
+   byte-identical to the program. Put the closing fence on its own line.
+  Follow it with a `text` block matching the `.output` file and end with a
    `[Source program](../../examples/documentation/<name>.pas)` link.
-4. `tools/check_docs.py` fails if the block and source drift apart.
+4. `tools/check_docs.py` fails if the program or its displayed result drifts.
 
 ## Add a version
 
@@ -60,7 +61,9 @@ actually contains the compatible documentation source tree (including
 `layout.json` and `versions.json`). Because ThreadPool-FP's documentation
 source was introduced with the 0.9.1 web documentation, earlier tags cannot
 yet be exposed as historical documentation; re-tagging is not used to fake
-history.
+history. The v0.9.1 tag predates the web manual, so that version uses
+`17ad118`, the merge that added its manual. Keep that commit pinned.
+The offline archive includes every version so the selector works locally.
 
 `build_all_docs.py` builds the declared current release from the checkout by
 default (development preview); pass `--released` to build every version,
