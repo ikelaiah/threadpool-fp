@@ -27,8 +27,10 @@ Run ordinary Pascal procedures on a fixed set of worker threads. Use
 
 ## 🚀 Quick start
 
-**[New in v0.10.0](docs/history/release-notes-v0.10.0.md)** · `ParallelFor` and `ParallelForEach` wait for your loop to finish.
+`ParallelFor` and `ParallelForEach` wait for your loop to finish.
 For v0.9.1, use [SubmitRange](#background-range).
+
+[Release notes for v0.10.0](docs/history/release-notes-v0.10.0.md)
 
 Run this [complete example](examples/documentation/13_parallel_for.pas) from
 the repository root with Free Pascal 3.2.2 or later.

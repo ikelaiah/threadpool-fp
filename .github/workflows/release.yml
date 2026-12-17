@@ -1,0 +1,112 @@
+name: Release
+run-name: ${{ inputs.dry_run && 'Rehearse' || 'Release' }} ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Next stable version (for example 0.10.1)
+        required: true
+        type: string
+      dry_run:
+        description: Rehearse only. Run CI and save a preview without publishing.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.prepare.outputs.tag }}
+      commit: ${{ steps.commit.outputs.commit }}
+    steps:
+      - name: Require main
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::Run Release from the main branch."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare package, changelog and manuals
+        id: prepare
+        env:
+          VERSION: ${{ inputs.version }}
+        run: python3 tools/prepare_release.py -- "$VERSION"
+      - name: Create the candidate locally
+        id: commit
+        env:
+          TAG: ${{ steps.prepare.outputs.tag }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- README.md CHANGELOG.md package/lazarus/threadpool_fp.lpk docs
+          git diff --cached --check
+          git commit -m "Release $TAG"
+          git tag "$TAG"
+          git bundle create "$RUNNER_TEMP/release.bundle" "refs/tags/$TAG" "^$GITHUB_SHA"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          cat "docs/history/release-notes-$TAG.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: candidate-${{ steps.commit.outputs.commit }}
+          path: ${{ runner.temp }}/release.bundle
+          if-no-files-found: error
+
+  check:
+    needs: prepare
+    uses: ./.github/workflows/ci.yml
+    with:
+      release_tag: ${{ needs.prepare.outputs.tag }}
+      release_commit: ${{ needs.prepare.outputs.commit }}
+
+  publish:
+    needs: [prepare, check]
+    if: github.ref == 'refs/heads/main' && !inputs.dry_run
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/restore-release
+        with:
+          tag: ${{ needs.prepare.outputs.tag }}
+          commit: ${{ needs.prepare.outputs.commit }}
+      - name: Publish the tested commit and release
+        shell: bash
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A retry after a successful push can resume at GitHub release creation.
+          remote_tag=$(git ls-remote origin "refs/tags/$TAG" | cut -f1)
+          remote_main=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [[ -z "$remote_tag" && "$remote_main" == "$GITHUB_SHA" ]]; then
+            git push --atomic origin HEAD:refs/heads/main "refs/tags/$TAG"
+          elif [[ "$remote_tag" != "$(git rev-parse HEAD)" || "$remote_main" != "$remote_tag" ]]; then
+            echo "::error::main or $TAG has changed. Inspect the remote refs before starting a new run."
+            exit 1
+          fi
+          gh release create "$TAG" --verify-tag --latest \
+            --title "ThreadPool for Free Pascal $TAG" \
+            --notes-file "docs/history/release-notes-$TAG.md"
+
+  # A release created with GITHUB_TOKEN does not trigger release.published.
+  documentation:
+    needs: [prepare, publish]
+    uses: ./.github/workflows/documentation.yml
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    with:
+      source_ref: refs/tags/${{ needs.prepare.outputs.tag }}

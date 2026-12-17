@@ -2,6 +2,11 @@ name: Publish documentation
 run-name: Publish documentation from ${{ inputs.source_ref }}
 
 on:
+  workflow_call:
+    inputs:
+      source_ref:
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       source_ref:

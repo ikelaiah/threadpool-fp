@@ -1,0 +1,26 @@
+name: Restore release candidate
+description: Check out the exact release commit prepared in this run.
+inputs:
+  tag:
+    description: Local release tag
+    required: true
+  commit:
+    description: Expected candidate commit
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: candidate-${{ inputs.commit }}
+        path: ${{ runner.temp }}
+    - name: Verify the candidate and its parent
+      shell: bash
+      env:
+        TAG: ${{ inputs.tag }}
+        COMMIT: ${{ inputs.commit }}
+      run: |
+        git fetch --no-tags "$RUNNER_TEMP/release.bundle" "refs/tags/$TAG:refs/tags/$TAG"
+        test "$(git rev-parse "refs/tags/$TAG")" = "$COMMIT"
+        test "$(git show -s --format=%P "$COMMIT")" = "$GITHUB_SHA"
+        git checkout --detach "$COMMIT"
