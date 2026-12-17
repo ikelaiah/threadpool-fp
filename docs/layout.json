@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "release": "0.9.1",
+  "release": "0.10.0",
   "site_title": "ThreadPool-FP documentation",
   "description": "Practical ThreadPool-FP documentation for parallel work with Free Pascal and Lazarus.",
   "required_pages": [
@@ -13,6 +13,16 @@
     "guides/simple-thread-pool.md",
     "guides/tasks-and-batches.md",
     "guides/ranges.md",
+    "guides/loop-benchmark.md",
+    "guides/foreach-benchmark.md",
+    "guides/list-benchmark.md",
+    "guides/typed-thread-list-benchmark.md",
+    "guides/managed-thread-list-benchmark.md",
+    "guides/resizing-thread-list-benchmark.md",
+    "guides/concurrent-thread-list-benchmark.md",
+    "guides/snapshot-cache-benchmark.md",
+    "guides/snapshot-stats-benchmark.md",
+    "guides/thread-list-benchmark.md",
     "guides/cancellation.md",
     "guides/error-handling.md",
     "guides/producer-consumer.md",
@@ -38,6 +48,9 @@
     "history/release-notes-v0.9.0.md",
     "history/release-notes-v0.9.1.md",
     "history/pr-notes-v0.9.1.md",
+    "history/release-notes-v0.10.0.md",
+    "history/pr-notes-v0.10.0.md",
+    "history/v0.9.1-plan.md",
     "history/v0.9.0-plan.md",
     "history/decisions/0001-preserve-v09-compatibility-boundary.md"
   ],
@@ -58,7 +71,17 @@
         { "path": "guides/callback-forms.md", "title": "Callback Forms" },
         { "path": "guides/simple-thread-pool.md", "title": "Simple Thread Pool" },
         { "path": "guides/tasks-and-batches.md", "title": "Tasks & Batches" },
-        { "path": "guides/ranges.md", "title": "Parallel Ranges" },
+        { "path": "guides/ranges.md", "title": "Parallel loops and ranges" },
+        { "path": "guides/loop-benchmark.md", "title": "Image filter benchmark" },
+        { "path": "guides/foreach-benchmark.md", "title": "ParallelForEach on arrays" },
+        { "path": "guides/list-benchmark.md", "title": "ParallelForEach on lists" },
+        { "path": "guides/typed-thread-list-benchmark.md", "title": "Shared lists of plain records" },
+        { "path": "guides/managed-thread-list-benchmark.md", "title": "Shared lists with strings" },
+        { "path": "guides/resizing-thread-list-benchmark.md", "title": "Growing and shrinking lists" },
+        { "path": "guides/concurrent-thread-list-benchmark.md", "title": "Concurrent snapshots" },
+        { "path": "guides/snapshot-cache-benchmark.md", "title": "Snapshot cache settings" },
+        { "path": "guides/snapshot-stats-benchmark.md", "title": "Snapshot cache statistics" },
+        { "path": "guides/thread-list-benchmark.md", "title": "Shared lists of pointers" },
         { "path": "guides/cancellation.md", "title": "Cancellation" },
         { "path": "guides/error-handling.md", "title": "Error Handling" },
         { "path": "guides/producer-consumer.md", "title": "Producer-Consumer Queue" },
@@ -98,6 +121,9 @@
     "history/release-notes-v0.9.0.md",
     "history/release-notes-v0.9.1.md",
     "history/pr-notes-v0.9.1.md",
+    "history/release-notes-v0.10.0.md",
+    "history/pr-notes-v0.10.0.md",
+    "history/v0.9.1-plan.md",
     "history/v0.9.0-plan.md",
     "history/decisions/0001-preserve-v09-compatibility-boundary.md"
   ],
@@ -107,7 +133,7 @@
     { "title": "Contributing", "project_path": "CONTRIBUTING.md" }
   ],
   "homepage": {
-    "tagline": "Run ordinary Pascal procedures concurrently on a managed set of worker threads, without managing threads yourself.",
+    "tagline": "Run independent loop iterations, track background jobs, and control how much work waits in the queue.",
     "banner": {
       "project_path": "docs/assets/threadpool-banner.svg",
       "alt": "ThreadPool for Free Pascal banner: an ordered task queue splits across four parallel worker lanes and rejoins"
@@ -121,7 +147,7 @@
     "cards": [
       { "eyebrow": "Start Here", "title": "Installation & Quick Start", "description": "Install ThreadPool-FP and run your first parallel program.", "path": "getting-started/installation.md" },
       { "eyebrow": "Choose a Pool", "title": "Simple vs Producer-Consumer", "description": "Pick the pool that matches your queue-size and backpressure needs.", "path": "getting-started/choosing-a-pool.md" },
-      { "eyebrow": "Tasks", "title": "Tasks, Batches & Ranges", "description": "Wait for work, coordinate groups, and process ranges efficiently.", "path": "guides/tasks-and-batches.md" },
+      { "eyebrow": "ParallelFor", "title": "Parallel loops and ranges", "description": "Turn a for loop into one call and see when the results are ready.", "path": "guides/ranges.md" },
       { "eyebrow": "Backpressure", "title": "Bounded Queues", "description": "Control memory and submission deadlines with a bounded queue.", "path": "guides/backpressure.md" },
       { "eyebrow": "Recipes", "title": "Common Tasks", "description": "Copy tested, compiled Pascal programs for real workloads.", "path": "guides/recipes.md" },
       { "eyebrow": "API Reference", "title": "Public API", "description": "Browse the Simple, Tasks, and Producer-Consumer declarations.", "path": "reference/simple-api.md" }

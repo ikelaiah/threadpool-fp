@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="254" viewBox="0 0 720 254"
+     role="img" aria-labelledby="title description">
+  <title id="title">When can a task be cancelled?</title>
+  <desc id="description">A pending task can be cancelled. If a worker starts it first, it runs until it completes or fails. All three terminal states release waiters.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+      <path d="M0 0 6 3 0 6Z" fill="#93baff"/>
+    </marker>
+  </defs>
+  <rect width="720" height="254" rx="12" fill="#0d1b3c"/>
+  <g fill="none" stroke="#93baff" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M164 81H268"/>
+    <path d="M414 81H470V46H526"/>
+    <path d="M470 81V123H526"/>
+    <path d="M96 108V200H526"/>
+  </g>
+  <g font-family="Segoe UI, sans-serif" text-anchor="middle" font-size="17" fill="#d4e4ff">
+    <text x="217" y="68">Start</text>
+    <text x="335" y="186">Cancel before start</text>
+    <text x="341" y="239">WaitFor returns on any of the three outcomes</text>
+  </g>
+  <g font-family="Consolas, monospace" font-size="20" text-anchor="middle" fill="#fff">
+    <rect x="28" y="54" width="136" height="54" rx="9" fill="#183867" stroke="#79baff"/>
+    <rect x="276" y="54" width="138" height="54" rx="9" fill="#302963" stroke="#baa6ff"/>
+    <rect x="534" y="19" width="158" height="54" rx="9" fill="#103f4c" stroke="#62dfcd"/>
+    <rect x="534" y="96" width="158" height="54" rx="9" fill="#54263f" stroke="#ff98af"/>
+    <rect x="534" y="173" width="158" height="54" rx="9" fill="#403527" stroke="#f8c779"/>
+    <text x="96" y="88">Pending</text>
+    <text x="345" y="88">Running</text>
+    <text x="613" y="53">Completed</text>
+    <text x="613" y="130">Failed</text>
+    <text x="613" y="207">Cancelled</text>
+  </g>
+</svg>

@@ -4,8 +4,34 @@ ThreadPool-FP lets you run ordinary Pascal procedures on a fixed set of worker
 threads. You queue work, the pool runs it, and you wait. This guide walks
 through the ideas in the order you will meet them.
 
-Work through it with the the [`Starter`](../../examples/Starter/Starter.lpr) and
-[`SimpleDemo`](../../examples/SimpleDemo/SimpleDemo.lpr) examples open beside you.
+## Turn a regular loop into a parallel loop
+
+Start with a loop whose iterations are independent. Can you run index 6
+before index 1 and still get the same answer?
+
+```pascal
+for I := Low(Squares) to High(Squares) do
+  Square(I);
+```
+
+If each call writes only `Squares[I]`, the order makes no difference.
+Replace those two lines with one call from `ThreadPool.Simple`.
+
+```pascal
+ParallelFor(Low(Squares), High(Squares), @Square);
+```
+
+Read the array on the very next line. A shared running total would need
+synchronization, so calculate it on the caller after the loop. Try the
+[complete program](../../examples/documentation/13_parallel_for.pas) and
+[see how the pool divides the loop](../guides/ranges.md).
+
+If you only need the value, try `ParallelForEach(Files, @ProcessFile)`.
+The [CSV example](../../examples/documentation/14_parallel_for_each.pas)
+shows how a string array and a `TStringList` can use the same callback.
+
+If you want to continue while callbacks run, follow the rest of this guide
+with [Starter](../../examples/Starter/Starter.lpr) open beside you.
 
 ## 1. One queued callback
 
@@ -43,7 +69,7 @@ private one.
 `WaitForAll` blocks the calling thread until **every accepted callback** has
 finished.
 
-- Always call it before reading results, checking errors, or freeing callback targets.
+- For `Queue`, wait before reading results or freeing callback targets. `ParallelFor` already waits for its own work.
 - A timed `WaitForAll(TimeoutMS)` returns `False` if work remains.
 - `WaitForAll` does not stop other producer threads from queuing more work; that is a separate admission concern (see [Lifecycle & Shutdown](../guides/lifecycle-and-shutdown.md)).
 
@@ -113,7 +139,7 @@ See [Cancellation](../guides/cancellation.md) for the exact contract.
 
 ## 8. What happens when work raises?
 
-Worker exceptions are captured, not propagated. Read `LastError` and `Errors`
+For queued work, the worker captures the error. `ParallelFor` also raises `EParallelForError` on the caller after the loop finishes. Read `LastError` and `Errors`
 after `WaitForAll`, or assign `OnError` to react as failures happen. A single
 failed task does not stop the pool. See
 [Error Handling](../guides/error-handling.md).
@@ -126,7 +152,7 @@ threads. Queueing after `Shutdown` raises `EThreadPoolShutdown`. See
 
 ## When to switch to the bounded pool
 
-The Simple pool's queue never runs out of room. When producers can outrun
+The Simple queue can grow until memory runs out. When producers can outrun
 consumers and memory must stay predictable, switch to
 `ThreadPool.ProducerConsumer`, which bounds the queue and lets `TryQueue`
 express a submission deadline. The decision table lives in

@@ -42,8 +42,15 @@ jobs:
         run: echo "release=$(python3 -c 'import json; print(json.load(open("docs/versions.json"))["current"])')" >> "$GITHUB_OUTPUT"
 
       - name: Build versioned documentation
+        env:
+          DOCS_VERSION: ${{ steps.version.outputs.release }}
         run: |
-          python3 tools/build_all_docs.py --site-root site --offline-dir artifacts
+          args=()
+          if [[ "$GITHUB_EVENT_NAME" == "release" ]]; then
+            [[ "$GITHUB_REF_NAME" == "v$DOCS_VERSION" ]]
+            args+=(--released)
+          fi
+          python3 tools/build_all_docs.py --site-root site --offline-dir artifacts "${args[@]}"
           python3 tools/check_built_docs.py --site site
 
       - name: Configure GitHub Pages

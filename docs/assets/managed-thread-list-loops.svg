@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="438" viewBox="0 0 760 438"
+     role="img" aria-labelledby="title desc">
+  <title id="title">How long did the full loop take?</title>
+  <desc id="desc">Two runs show the effect of load. The first run reached 100 percent processor load. Each row compares a fresh array with the current snapshot mode.</desc>
+  <rect width="760" height="438" rx="16" fill="#0d1b3c"/>
+  <g font-family="Segoe UI, sans-serif" fill="#f4f7ff" font-size="18">
+    <text x="28" y="43" font-size="27" font-weight="700">How long did the full loop take?</text>
+    <text x="28" y="75" fill="#c9d7f3">131,072 entries · 8 MiB · two readers and two writers · median time</text>
+    <text x="168" y="119" font-weight="700" font-size="20">First run · busy CPU</text>
+    <text x="168" y="149" text-anchor="middle" font-size="15" fill="#c9d7f3">0 ms</text>
+    <path d="M168 172V265 M168 317V410" stroke="#374d73"/>
+    <text x="258" y="149" text-anchor="middle" font-size="15" fill="#c9d7f3">40 ms</text>
+    <path d="M258 172V265 M258 317V410" stroke="#374d73"/>
+    <text x="348" y="149" text-anchor="middle" font-size="15" fill="#c9d7f3">80 ms</text>
+    <path d="M348 172V265 M348 317V410" stroke="#374d73"/>
+    <text x="459" y="119" font-weight="700" font-size="20">Repeat run</text>
+    <text x="459" y="149" text-anchor="middle" font-size="15" fill="#c9d7f3">0 ms</text>
+    <path d="M459 172V265 M459 317V410" stroke="#374d73"/>
+    <text x="549" y="149" text-anchor="middle" font-size="15" fill="#c9d7f3">40 ms</text>
+    <path d="M549 172V265 M549 317V410" stroke="#374d73"/>
+    <text x="639" y="149" text-anchor="middle" font-size="15" fill="#c9d7f3">80 ms</text>
+    <path d="M639 172V265 M639 317V410" stroke="#374d73"/>
+    <text x="28" y="181" font-size="21" font-weight="700">Strings</text>
+    <text x="28" y="217" fill="#adbaf6">Fresh</text>
+    <rect x="168" y="200" width="57.19" height="22" rx="5" fill="#adbaf6"/>
+    <text x="234.19" y="217" fill="#adbaf6" font-weight="700">25.42 ms</text>
+    <rect x="459" y="200" width="27.36" height="22" rx="5" fill="#adbaf6"/>
+    <text x="495.36" y="217" fill="#adbaf6" font-weight="700">12.16 ms</text>
+    <text x="28" y="256" fill="#66e2d0">Reuse</text>
+    <rect x="168" y="239" width="72.19" height="22" rx="5" fill="#66e2d0"/>
+    <text x="249.19" y="256" fill="#66e2d0" font-weight="700">32.08 ms</text>
+    <rect x="459" y="239" width="26.18" height="22" rx="5" fill="#66e2d0"/>
+    <text x="494.18" y="256" fill="#66e2d0" font-weight="700">11.63 ms</text>
+    <text x="28" y="326" font-size="21" font-weight="700">Records</text>
+    <text x="28" y="362" fill="#adbaf6">Fresh</text>
+    <rect x="168" y="345" width="159.59" height="22" rx="5" fill="#adbaf6"/>
+    <text x="336.59" y="362" fill="#adbaf6" font-weight="700">70.93 ms</text>
+    <rect x="459" y="345" width="54.94" height="22" rx="5" fill="#adbaf6"/>
+    <text x="522.94" y="362" fill="#adbaf6" font-weight="700">24.42 ms</text>
+    <text x="28" y="401" fill="#66e2d0">Reuse</text>
+    <rect x="168" y="384" width="108.61" height="22" rx="5" fill="#66e2d0"/>
+    <text x="285.61" y="401" fill="#66e2d0" font-weight="700">48.27 ms</text>
+    <rect x="459" y="384" width="49.89" height="22" rx="5" fill="#66e2d0"/>
+    <text x="517.89" y="401" fill="#66e2d0" font-weight="700">22.17 ms</text>
+    <path d="M28 286H732" stroke="#374d73"/>
+  </g>
+</svg>

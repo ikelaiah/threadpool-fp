@@ -13,7 +13,15 @@ uses
 
 See the [official FPC documentation on `cthreads`](https://www.freepascal.org/docs-html/rtl/cthreads/index.html).
 
-v0.9 observable `Submit` tasks, batches, ranges, and pending cancellation are
+Use `Pool.ParallelForEach(Items, @Visit)` for values or
+`Pool.ParallelFor(First, Last, @Visit)` for indexes. Both wait for completion.
+The [loop guide](../guides/ranges.md) covers chunk sizes and failures.
+Use `Pool.ConfigureSnapshotCache` to [set a memory budget](tasks-api.md#snapshot-cache-settings)
+for reusable thread list snapshots. `Pool.SnapshotCacheInfo` reports current
+usage and [statistics](tasks-api.md#snapshot-cache-statistics).
+`Pool.ResetSnapshotCacheStats` starts a new measurement interval.
+
+Observable `Submit` tasks, batches, ranges, and pending cancellation are
 documented in the [ThreadPool.Tasks API](tasks-api.md). The queueing
 surface below remains unchanged.
 
@@ -111,7 +119,7 @@ Blocks the calling thread until every queued task has finished executing.
 GlobalThreadPool.WaitForAll;
 ```
 
-Always call `WaitForAll` before:
+For work submitted with `Queue`, call `WaitForAll` before the following operations.
 
 - Reading results written by worker tasks
 - Freeing objects whose methods were queued

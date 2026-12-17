@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="470" viewBox="0 0 760 470"
+     role="img" aria-labelledby="title desc">
+  <title id="title">Median wait for the shared list lock</title>
+  <desc id="desc">With two readers and two writers, median waits rose from about one to eight milliseconds as the input grew. With a pointer copy, both readers and writers waited less than one microsecond. Equal horizontal steps mean ten times the wait.</desc>
+  <rect width="760" height="470" rx="16" fill="#0d1b3c"/>
+  <g font-family="Segoe UI, sans-serif" fill="#f4f7ff">
+    <text x="28" y="43" font-size="27" font-weight="700">How long did other threads wait?</text>
+    <text x="28" y="74" font-size="19" fill="#c9d7f3">Median LockList time · each step to the right is a 10× longer wait</text>
+    <g font-size="18" font-weight="600">
+      <circle cx="38" cy="108" r="7" fill="#66e2d0"/>
+      <text x="54" y="114">ListSnapshot · unlock early</text>
+      <path d="M397 99l9 9-9 9-9-9Z" fill="#fbca72"/>
+      <text x="416" y="114">Default · hold the lock</text>
+    </g>
+    <g stroke="#374d73" stroke-width="1.5">
+      <path d="M169 165V440 M273 165V440 M377 165V440 M481 165V440 M585 165V440 M689 165V440"/>
+      <path d="M28 304H732"/>
+    </g>
+    <g font-size="17" text-anchor="middle" fill="#c9d7f3">
+      <text x="169" y="153">0.1 µs</text>
+      <text x="273" y="153">1 µs</text>
+      <text x="377" y="153">10 µs</text>
+      <text x="481" y="153">100 µs</text>
+      <text x="585" y="153">1 ms</text>
+      <text x="689" y="153">10 ms</text>
+    </g>
+    <text x="28" y="187" font-size="21" font-weight="700">1 MiB</text>
+    <g transform="translate(0 219)">
+      <text x="28" y="6" font-size="19">Readers</text>
+      <path d="M231.61 0H586.83" stroke="#6882a6" stroke-width="2"/>
+      <circle cx="231.61" cy="0" r="7" fill="#66e2d0"/>
+      <path d="M586.83 -9l9 9-9 9-9-9Z" fill="#fbca72"/>
+      <g font-size="18" font-weight="700" text-anchor="middle">
+        <text x="231.61" y="-14" fill="#66e2d0">0.4 µs</text>
+        <text x="586.83" y="-14" fill="#fbca72">1.041 ms</text>
+      </g>
+    </g>
+    <g transform="translate(0 272)">
+      <text x="28" y="6" font-size="19">Writers</text>
+      <path d="M231.61 0H586.60" stroke="#6882a6" stroke-width="2"/>
+      <circle cx="231.61" cy="0" r="7" fill="#66e2d0"/>
+      <path d="M586.60 -9l9 9-9 9-9-9Z" fill="#fbca72"/>
+      <g font-size="18" font-weight="700" text-anchor="middle">
+        <text x="231.61" y="-14" fill="#66e2d0">0.4 µs</text>
+        <text x="586.60" y="-14" fill="#fbca72">1.036 ms</text>
+      </g>
+    </g>
+    <text x="28" y="333" font-size="21" font-weight="700">8 MiB</text>
+    <g transform="translate(0 365)">
+      <text x="28" y="6" font-size="19">Readers</text>
+      <path d="M218.62 0H678.58" stroke="#6882a6" stroke-width="2"/>
+      <circle cx="218.62" cy="0" r="7" fill="#66e2d0"/>
+      <path d="M678.58 -9l9 9-9 9-9-9Z" fill="#fbca72"/>
+      <g font-size="18" font-weight="700" text-anchor="middle">
+        <text x="218.62" y="-14" fill="#66e2d0">0.3 µs</text>
+        <text x="678.58" y="-14" fill="#fbca72">7.939 ms</text>
+      </g>
+    </g>
+    <g transform="translate(0 418)">
+      <text x="28" y="6" font-size="19">Writers</text>
+      <path d="M218.62 0H678.54" stroke="#6882a6" stroke-width="2"/>
+      <circle cx="218.62" cy="0" r="7" fill="#66e2d0"/>
+      <path d="M678.54 -9l9 9-9 9-9-9Z" fill="#fbca72"/>
+      <g font-size="18" font-weight="700" text-anchor="middle">
+        <text x="218.62" y="-14" fill="#66e2d0">0.3 µs</text>
+        <text x="678.54" y="-14" fill="#fbca72">7.932 ms</text>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -29,6 +29,7 @@ type
     FExpectedStarts: Integer;
     FStartedCount: Integer;
     FCounter: Integer;
+    FFirstChunk, FSecondChunk: IWorkItem;
     FCoverage: array of Integer;
     FRangeFirst: Integer;
     FRangeFailIndex: Integer;
@@ -36,11 +37,13 @@ type
     FNestedRejected: Integer;
     FSelfTask: IThreadPoolTask;
     FSelfWaitRejected: Integer;
+    function FailAfterEnqueue(const AWorkItem: IWorkItem): Boolean;
     procedure CountTask;
     procedure GateTask;
     procedure RaiseTask;
     procedure ProcessIndex(AIndex: Integer);
     procedure SubmitNestedRange;
+    procedure RunNestedLoop;
     procedure WaitOnOwnTask;
     procedure PrepareGate(AExpectedStarts: Integer);
     procedure PrepareCoverage(AFirstIndex, ALastIndex: Integer);
@@ -70,6 +73,14 @@ type
     procedure Test20_SubmitCancelRaceHasOneTerminalOutcome;
     procedure Test21_SubmitAfterShutdownIsRejected;
     procedure Test22_TaskCannotWaitOnItself;
+    procedure Test23_ParallelForWaitsForEveryIndex;
+    procedure Test24_ParallelForAcceptsProceduresAndEmptyRanges;
+    procedure Test25_ParallelForReportsFailureAfterOtherChunksFinish;
+    procedure Test26_ParallelForRejectsSamePoolWorkers;
+    procedure Test27_ParallelForValidatesArgumentsAndShutdown;
+    procedure Test28_RaisedObjectDoesNotStrandATask;
+    procedure Test29_ParallelForWaitsOnlyForItsOwnWork;
+    procedure Test30_PartialRangeFailureCancelsBothQueuedChunks;
   end;
 
 implementation
@@ -162,7 +173,8 @@ begin
   finally
     FLock.Leave;
   end;
-  FGateEvent.WaitFor(INFINITE);
+  if FGateEvent.WaitFor(10000) <> wrSignaled then
+    raise Exception.Create('Test gate was never released');
 end;
 
 procedure TThreadPoolTasksTests.RaiseTask;
@@ -693,6 +705,195 @@ begin
     Pool.Free;
     FSelfTask := nil;
   end;
+end;
+
+procedure TThreadPoolTasksTests.Test23_ParallelForWaitsForEveryIndex;
+var
+  I: Integer;
+begin
+  PrepareCoverage(-8, 32);
+  ParallelFor(-8, 32, @ProcessIndex);
+  AssertEquals(41, FCounter);
+  for I := 0 to High(FCoverage) do
+    AssertEquals(1, FCoverage[I]);
+end;
+
+var
+  LastLoopIndex: Integer;
+
+procedure RecordIndex(Index: Integer);
+begin
+  LastLoopIndex := Index;
+end;
+
+procedure TThreadPoolTasksTests.Test24_ParallelForAcceptsProceduresAndEmptyRanges;
+var
+  Pool: TProducerConsumerThreadPool;
+begin
+  LastLoopIndex := 0;
+  ParallelFor(High(Integer), High(Integer), @RecordIndex);
+  AssertEquals(High(Integer), LastLoopIndex);
+  Pool := TProducerConsumerThreadPool.Create(4, 1);
+  try
+    Pool.ParallelFor(1, 0, @RecordIndex);
+    AssertEquals(High(Integer), LastLoopIndex);
+    Pool.ParallelFor(-5, -5, @RecordIndex);
+    AssertEquals(-5, LastLoopIndex);
+  finally
+    Pool.Free;
+  end;
+end;
+
+procedure TThreadPoolTasksTests.Test25_ParallelForReportsFailureAfterOtherChunksFinish;
+var
+  Pool: TProducerConsumerThreadPool;
+begin
+  Pool := TProducerConsumerThreadPool.Create(4, 1);
+  PrepareCoverage(0, 10);
+  FRangeFailIndex := 1;
+  try
+    try
+      Pool.ParallelFor(0, 10, @ProcessIndex, 3);
+      Fail('A failed chunk must reach the caller');
+    except
+      on E: EParallelForError do
+        AssertTrue(Pos('range failure at 1', E.Message) > 0);
+    end;
+    AssertEquals('Only index 2 is skipped after the failure', 9, FCounter);
+    AssertEquals(0, FCoverage[2]);
+    AssertEquals(1, Pool.ErrorCount);
+    Pool.ParallelFor(2, 2, @ProcessIndex);
+    AssertEquals('Previous errors do not affect a new loop', 1, FCoverage[2]);
+  finally
+    Pool.Free;
+  end;
+end;
+
+procedure TThreadPoolTasksTests.RunNestedLoop;
+begin
+  try
+    if Assigned(FNestedPool) then
+      FNestedPool.ParallelFor(1, 4, @ProcessIndex)
+    else
+      ParallelFor(1, 4, @ProcessIndex);
+  except
+    on E: EThreadPoolDeadlock do
+      InterlockedIncrement(FNestedRejected);
+  end;
+end;
+
+procedure TThreadPoolTasksTests.Test26_ParallelForRejectsSamePoolWorkers;
+begin
+  GlobalThreadPool.Submit(@RunNestedLoop).WaitFor;
+  AssertEquals(1, FNestedRejected);
+  FNestedPool := TProducerConsumerThreadPool.Create(4, 1);
+  try
+    FNestedPool.Submit(@RunNestedLoop).WaitFor;
+    AssertEquals(2, FNestedRejected);
+    AssertEquals(0, FCounter);
+  finally
+    FreeAndNil(FNestedPool);
+  end;
+end;
+
+procedure TThreadPoolTasksTests.Test27_ParallelForValidatesArgumentsAndShutdown;
+var
+  Pool: TSimpleThreadPool;
+begin
+  Pool := TSimpleThreadPool.Create(4);
+  try
+    try
+      Pool.ParallelFor(0, 1, @RecordIndex, -1);
+      Fail('Negative chunk size accepted');
+    except
+      on E: EArgumentOutOfRangeException do ;
+    end;
+    try
+      Pool.ParallelFor(0, 1, TThreadMethodIndex(nil));
+      Fail('Missing loop body accepted');
+    except
+      on E: EArgumentException do ;
+    end;
+    Pool.Shutdown;
+    try
+      Pool.ParallelFor(0, 1, @ProcessIndex);
+      Fail('Loop accepted after shutdown');
+    except
+      on E: EThreadPoolShutdown do ;
+    end;
+  finally
+    Pool.Free;
+  end;
+end;
+
+procedure RaisePlainObject;
+begin
+  raise TObject.Create;
+end;
+
+procedure TThreadPoolTasksTests.Test28_RaisedObjectDoesNotStrandATask;
+var
+  Pool: TSimpleThreadPool;
+  Task: IThreadPoolTask;
+begin
+  Pool := TSimpleThreadPool.Create(4);
+  try
+    Task := Pool.Submit(@RaisePlainObject);
+    AssertTrue('Worker should finish accounting', Pool.WaitForAll(2000));
+    AssertTrue('The handle must reach a terminal state', Task.WaitFor(0));
+    AssertEquals(Ord(ttsFailed), Ord(Task.State));
+    AssertTrue(Pos('TObject', Task.ErrorMessage) > 0);
+    AssertEquals(Task.ErrorMessage, Pool.LastError);
+  finally
+    Pool.Free;
+  end;
+end;
+
+procedure TThreadPoolTasksTests.Test29_ParallelForWaitsOnlyForItsOwnWork;
+var
+  Pool: TSimpleThreadPool;
+  Unrelated: IThreadPoolTask;
+begin
+  Pool := TSimpleThreadPool.Create(4);
+  PrepareGate(1);
+  try
+    Unrelated := Pool.Submit(@GateTask);
+    AssertEquals(Ord(wrSignaled), Ord(FAllStartedEvent.WaitFor(2000)));
+    Pool.ParallelFor(0, 9, @ProcessIndex);
+    AssertEquals(10, FCounter);
+    AssertFalse(Unrelated.IsFinished);
+  finally
+    FGateEvent.SetEvent;
+    Pool.Free;
+  end;
+end;
+
+function TThreadPoolTasksTests.FailAfterEnqueue(const AWorkItem: IWorkItem): Boolean;
+begin
+  if FFirstChunk = nil then
+  begin
+    FFirstChunk := AWorkItem;
+    Exit(True);
+  end;
+  FSecondChunk := AWorkItem;
+  raise EThreadPoolTaskSubmission.Create('Failure after enqueue');
+end;
+
+procedure TThreadPoolTasksTests.Test30_PartialRangeFailureCancelsBothQueuedChunks;
+begin
+  { Delay the worker until the caller could already have freed its target. }
+  try
+    NewThreadPoolRangeBatch(@ProcessIndex, 0, 1, 1, 1, @FailAfterEnqueue);
+    Fail('Expected the second submission to raise');
+  except
+    on E: EThreadPoolTaskSubmission do
+      AssertEquals('Failure after enqueue', E.Message);
+  end;
+  AssertNotNull(FFirstChunk);
+  AssertNotNull(FSecondChunk);
+  ExecuteThreadPoolWorkItem(FFirstChunk, nil);
+  ExecuteThreadPoolWorkItem(FSecondChunk, nil);
+  AssertEquals('Neither queued chunk may invoke the callback', 0, FCounter);
 end;
 
 initialization

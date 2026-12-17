@@ -1,6 +1,6 @@
 program ShutdownDrain;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$J-}
 
 uses
   {$IFDEF UNIX}
@@ -16,14 +16,22 @@ type
     FValue: Integer;
   public
     constructor Create;
+    destructor Destroy; override;
     procedure Add(Amount: Integer);
     function GetValue: Integer;
   end;
 
 constructor TCounter.Create;
 begin
+  inherited Create;
   FLock := TCriticalSection.Create;
   FValue := 0;
+end;
+
+destructor TCounter.Destroy;
+begin
+  FLock.Free;
+  inherited Destroy;
 end;
 
 procedure TCounter.Add(Amount: Integer);

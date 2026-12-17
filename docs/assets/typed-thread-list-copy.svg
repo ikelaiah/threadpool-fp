@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="401" viewBox="0 0 760 401"
+     role="img" aria-labelledby="title desc">
+  <title id="title">How much time does reuse save?</title>
+  <desc id="desc">Indexed copying took 2.064 ms. A fresh bulk copy took 1.516 ms. Refreshing a reusable buffer took 0.668 ms, a 68 percent reduction from indexed copying.</desc>
+  <rect width="760" height="401" rx="16" fill="#0d1b3c"/>
+  <g font-family="Segoe UI, sans-serif" fill="#f4f7ff" font-size="18">
+    <text x="28" y="43" font-size="27" font-weight="700">How much time does reuse save?</text>
+    <text x="28" y="75" fill="#c9d7f3">131,072 records · 3 MiB · median time to create the snapshot</text>
+    <g text-anchor="middle" font-size="16" fill="#c9d7f3">
+      <text x="198" y="117">0 ms</text>
+      <text x="303" y="117">0.5 ms</text>
+      <text x="408" y="117">1 ms</text>
+      <text x="513" y="117">1.5 ms</text>
+      <text x="618" y="117">2 ms</text>
+    </g>
+    <path d="M198 130V287 M303 130V287 M408 130V287 M513 130V287 M618 130V287" stroke="#374d73"/>
+    <text x="28" y="161">Entry by entry</text>
+    <rect x="198" y="141" width="433.51" height="28" rx="5" fill="#adbaf6"/>
+    <text x="643.51" y="161" fill="#adbaf6" font-weight="700">2.064 ms</text>
+    <text x="28" y="215">Fresh array</text>
+    <rect x="198" y="195" width="318.31" height="28" rx="5" fill="#7dc4ff"/>
+    <text x="528.31" y="215" fill="#7dc4ff" font-weight="700">1.516 ms</text>
+    <text x="28" y="269">Reused array</text>
+    <rect x="198" y="249" width="140.33" height="28" rx="5" fill="#66e2d0"/>
+    <text x="350.33" y="269" fill="#66e2d0" font-weight="700">0.668 ms</text>
+    <rect x="22" y="309" width="716" height="70" rx="10" fill="#192f52"/>
+    <text x="42" y="354" font-size="29" font-weight="700" fill="#66e2d0">68% less time</text>
+    <text x="263" y="351" font-size="18">for a repeat copy of the same size and type</text>
+  </g>
+</svg>

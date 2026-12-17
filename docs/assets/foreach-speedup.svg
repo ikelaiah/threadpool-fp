@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="532" viewBox="0 0 760 532"
+     role="img" aria-labelledby="title desc">
+  <title id="title">CRC-32 throughput relative to a serial for..in loop</title>
+  <desc id="desc">With direct array access the parallel loops have similar throughput at all three block sizes. Both exceed three times serial throughput.</desc>
+  <rect width="760" height="532" rx="16" fill="#0d1b3c"/>
+  <g font-family="Segoe UI, sans-serif" fill="#f4f7ff">
+    <text x="30" y="44" font-size="27" font-weight="700">How much faster than for..in?</text>
+    <text x="30" y="76" font-size="19" fill="#c9d7f3">8 MiB per batch · four workers · longer bars mean higher throughput</text>
+    <g stroke="#364b70" stroke-width="1.5">
+      <path d="M220 130V505 M444 130V505 M556 130V505 M668 130V505"/>
+      <path d="M30 251H730 M30 379H730"/>
+    </g>
+    <path d="M332 130V505" stroke="#fbca72" stroke-width="2" stroke-dasharray="5 5"/>
+    <g font-size="18" text-anchor="middle" fill="#c9d7f3">
+      <text x="220" y="117">0</text>
+      <text x="332" y="117" fill="#fbca72">1× serial</text>
+      <text x="444" y="117">2×</text>
+      <text x="556" y="117">3×</text>
+      <text x="668" y="117">4×</text>
+    </g>
+    <g transform="translate(0 155)">
+      <text x="30" font-size="21" font-weight="700">64 B blocks</text>
+      <text x="30" y="38" font-family="Consolas, monospace" font-size="19" fill="#bbaaff">ParallelForEach</text>
+      <rect x="220" y="22" width="366.62" height="20" rx="4" fill="#bbaaff"/>
+      <text x="596.62" y="38" font-size="19" font-weight="700">3.27×</text>
+      <text x="30" y="74" font-family="Consolas, monospace" font-size="19" fill="#66e2d0">ParallelFor</text>
+      <rect x="220" y="58" width="372.97" height="20" rx="4" fill="#66e2d0"/>
+      <text x="602.97" y="74" font-size="19" font-weight="700">3.33×</text>
+    </g>
+    <g transform="translate(0 283)">
+      <text x="30" font-size="21" font-weight="700">4 KiB blocks</text>
+      <text x="30" y="38" font-family="Consolas, monospace" font-size="19" fill="#bbaaff">ParallelForEach</text>
+      <rect x="220" y="22" width="431.18" height="20" rx="4" fill="#bbaaff"/>
+      <text x="661.18" y="38" font-size="19" font-weight="700">3.85×</text>
+      <text x="30" y="74" font-family="Consolas, monospace" font-size="19" fill="#66e2d0">ParallelFor</text>
+      <rect x="220" y="58" width="429.66" height="20" rx="4" fill="#66e2d0"/>
+      <text x="659.66" y="74" font-size="19" font-weight="700">3.84×</text>
+    </g>
+    <g transform="translate(0 411)">
+      <text x="30" font-size="21" font-weight="700">128 KiB blocks</text>
+      <text x="30" y="38" font-family="Consolas, monospace" font-size="19" fill="#bbaaff">ParallelForEach</text>
+      <rect x="220" y="22" width="431.24" height="20" rx="4" fill="#bbaaff"/>
+      <text x="661.24" y="38" font-size="19" font-weight="700">3.85×</text>
+      <text x="30" y="74" font-family="Consolas, monospace" font-size="19" fill="#66e2d0">ParallelFor</text>
+      <rect x="220" y="58" width="432.43" height="20" rx="4" fill="#66e2d0"/>
+      <text x="662.43" y="74" font-size="19" font-weight="700">3.86×</text>
+    </g>
+  </g>
+</svg>

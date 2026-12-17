@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="472" viewBox="0 0 760 472"
+     role="img" aria-labelledby="title desc">
+  <title id="title">The list changes size. The array stays put.</title>
+  <desc id="desc">After warm-up, the list shrinks to 65,536 entries, grows to 98,304 and returns to 131,072. Workers visit only the live entries on each pass.</desc>
+  <rect width="760" height="472" rx="16" fill="#0d1b3c"/>
+  <g font-family="Segoe UI, sans-serif" fill="#f4f7ff" font-size="18">
+    <text x="28" y="43" font-size="27" font-weight="700">The list changes size. The array stays put.</text>
+    <text x="28" y="76" fill="#c9d7f3">One array holds 131,072 entries. Each segment represents 16,384 slots.</text>
+    <rect x="28" y="103" width="17" height="17" rx="3" fill="#66e2d0"/>
+    <text x="55" y="118">Copied and visited</text>
+    <rect x="268" y="103" width="17" height="17" rx="3" fill="#30476e"/>
+    <text x="295" y="118">Spare capacity</text>
+    <text x="733" y="118" text-anchor="end" fill="#c9d7f3">Callbacks</text>
+    <g transform="translate(0 145)">
+      <text x="28" y="23" font-weight="600">Warm up</text>
+      <rect x="143" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="201" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="259" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="317" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="375" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="433" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="491" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="549" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <text x="733" y="23" text-anchor="end" font-size="21" font-weight="700">131,072</text>
+    </g>
+    <g transform="translate(0 202)">
+      <text x="28" y="23" font-weight="600">Shrink</text>
+      <rect x="143" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="201" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="259" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="317" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="375" width="53" height="32" rx="5" fill="#30476e"/>
+      <rect x="433" width="53" height="32" rx="5" fill="#30476e"/>
+      <rect x="491" width="53" height="32" rx="5" fill="#30476e"/>
+      <rect x="549" width="53" height="32" rx="5" fill="#30476e"/>
+      <text x="733" y="23" text-anchor="end" font-size="21" font-weight="700">65,536</text>
+    </g>
+    <g transform="translate(0 259)">
+      <text x="28" y="23" font-weight="600">Grow</text>
+      <rect x="143" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="201" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="259" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="317" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="375" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="433" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="491" width="53" height="32" rx="5" fill="#30476e"/>
+      <rect x="549" width="53" height="32" rx="5" fill="#30476e"/>
+      <text x="733" y="23" text-anchor="end" font-size="21" font-weight="700">98,304</text>
+    </g>
+    <g transform="translate(0 316)">
+      <text x="28" y="23" font-weight="600">Refill</text>
+      <rect x="143" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="201" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="259" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="317" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="375" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="433" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="491" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <rect x="549" width="53" height="32" rx="5" fill="#66e2d0"/>
+      <text x="733" y="23" text-anchor="end" font-size="21" font-weight="700">131,072</text>
+    </g>
+    <path d="M28 376H732" stroke="#38517c"/>
+    <text x="28" y="411" fill="#66e2d0" font-weight="600">Every pass takes a new snapshot under the lock.</text>
+    <text x="28" y="441" fill="#c9d7f3">After unlock, writers can change the list while workers read the copy.</text>
+  </g>
+</svg>

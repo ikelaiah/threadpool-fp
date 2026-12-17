@@ -5,8 +5,14 @@ unit ThreadPool.Simple;
 interface
 
 uses
-  Classes, SysUtils, SyncObjs, ThreadPool.Types, ThreadPool.Tasks,
-  ThreadPool.Internal.WorkItems;
+  Generics.Collections, Classes, SysUtils, SyncObjs, ThreadPool.Types,
+  ThreadPool.Tasks, ThreadPool.Loops, ThreadPool.Internal.WorkItems;
+
+const
+  { Opt in only for stable lists with concurrency-safe indexed getters. }
+  ReadOnlyList = laReadOnly;
+  { Copy TThreadList entries under lock, then unlock before dispatch. }
+  ListSnapshot = tlmSnapshot;
 
 type
   {$REGION 'Internal: Work Item'}
@@ -42,7 +48,7 @@ type
 
   {$REGION 'Public API: TSimpleThreadPool'}
   { Simple thread pool implementation }
-  TSimpleThreadPool = class(TThreadPoolBase, IThreadPoolTaskSource)
+  TSimpleThreadPool = class(TThreadPoolLoopBase, IThreadPoolTaskSource)
   private
     FThreads: TThreadList;
     FWorkItems: array of IWorkItem;
@@ -61,7 +67,8 @@ type
     function TrySubmitWorkItem(const AWorkItem: IWorkItem): Boolean;
     function SubmitRangeWorkItem(const AWorkItem: IWorkItem): Boolean;
     procedure CompleteWorkItem;
-    function IsCurrentWorkerThread: Boolean;
+  protected
+    function IsCurrentWorkerThread: Boolean; override;
   public
     constructor Create(AThreadCount: Integer = 0); override;
     destructor Destroy; override;
@@ -99,6 +106,11 @@ type
     function SubmitRange(AMethod: TThreadMethodIndex;
       AFirstIndex, ALastIndex: Integer;
       AChunkSize: Integer = 0): IThreadPoolTaskBatch; overload;
+    { Run an inclusive loop and wait for its chunks. Call from outside this pool. }
+    procedure ParallelFor(AFirstIndex, ALastIndex: Integer;
+      AProcedure: TThreadProcedureIndex; AChunkSize: Integer = 0); overload; override;
+    procedure ParallelFor(AFirstIndex, ALastIndex: Integer;
+      AMethod: TThreadMethodIndex; AChunkSize: Integer = 0); overload; override;
     procedure WaitForAll; overload; override;
     function WaitForAll(ATimeoutMS: Cardinal): Boolean; overload; override;
     procedure Shutdown; override;
@@ -113,6 +125,80 @@ var
     Do NOT call GlobalThreadPool.Free — the unit manages its lifetime. }
   GlobalThreadPool: TSimpleThreadPool;
   {$ENDREGION}
+
+{ Run an inclusive loop and wait for its chunks. Call from outside this pool. }
+procedure ParallelFor(AFirstIndex, ALastIndex: Integer;
+  AProcedure: TThreadProcedureIndex; AChunkSize: Integer = 0); overload;
+procedure ParallelFor(AFirstIndex, ALastIndex: Integer;
+  AMethod: TThreadMethodIndex; AChunkSize: Integer = 0); overload;
+
+{ Process values on GlobalThreadPool and wait for the collection. }
+procedure ParallelForEach(const AItems: array of Integer;
+  AVisit: TThreadProcedureIndex; AChunkSize: Integer = 0); overload;
+procedure ParallelForEach(const AItems: array of Integer;
+  AVisit: TThreadMethodIndex; AChunkSize: Integer = 0); overload;
+procedure ParallelForEach(const AItems: array of string;
+  AVisit: TStringVisit; AChunkSize: Integer = 0); overload;
+procedure ParallelForEach(const AItems: array of string;
+  AVisit: TStringVisitMethod; AChunkSize: Integer = 0); overload;
+procedure ParallelForEach(AItems: TStrings;
+  AVisit: TStringVisit; AChunkSize: Integer = 0); overload;
+procedure ParallelForEach(AItems: TStrings;
+  AVisit: TStringVisit; AAccess: TListAccess; AChunkSize: Integer = 0); overload;
+procedure ParallelForEach(AItems: TStrings;
+  AVisit: TStringVisitMethod; AChunkSize: Integer = 0); overload;
+procedure ParallelForEach(AItems: TStrings;
+  AVisit: TStringVisitMethod; AAccess: TListAccess; AChunkSize: Integer = 0); overload;
+{ TThreadList stays locked by default. Snapshot mode copies only the
+  pointers and unlocks before dispatch. Keep pointees valid until return. }
+procedure ParallelForEach(AItems: TThreadList;
+  AVisit: TPointerVisit; AChunkSize: Integer = 0); overload;
+procedure ParallelForEach(AItems: TThreadList;
+  AVisit: TPointerVisit; AMode: TThreadListMode; AChunkSize: Integer = 0); overload;
+procedure ParallelForEach(AItems: TThreadList;
+  AVisit: TPointerVisitMethod; AChunkSize: Integer = 0); overload;
+procedure ParallelForEach(AItems: TThreadList;
+  AVisit: TPointerVisitMethod; AMode: TThreadListMode; AChunkSize: Integer = 0); overload;
+procedure ParallelForEach(AItems: TList;
+  AVisit: TPointerVisit; AChunkSize: Integer = 0); overload;
+procedure ParallelForEach(AItems: TList;
+  AVisit: TPointerVisit; AAccess: TListAccess; AChunkSize: Integer = 0); overload;
+procedure ParallelForEach(AItems: TList;
+  AVisit: TPointerVisitMethod; AChunkSize: Integer = 0); overload;
+procedure ParallelForEach(AItems: TList;
+  AVisit: TPointerVisitMethod; AAccess: TListAccess; AChunkSize: Integer = 0); overload;
+generic procedure ParallelForEach<T>(const AItems: array of T;
+  AVisit: specialize TItemProcedure<T>; AChunkSize: Integer = 0;
+  APool: TThreadPoolLoopBase = nil); overload;
+generic procedure ParallelForEach<T>(const AItems: array of T;
+  AVisit: specialize TItemMethod<T>; AChunkSize: Integer = 0;
+  APool: TThreadPoolLoopBase = nil); overload;
+{ A typed thread list needs only the item type. Locked is the default.
+  ListSnapshot releases the lock before workers receive the values. }
+generic procedure ParallelForEach<T>(AItems: specialize TThreadList<T>;
+  AVisit: specialize TItemProcedure<T>; AChunkSize: Integer = 0;
+  APool: TThreadPoolLoopBase = nil); overload;
+generic procedure ParallelForEach<T>(AItems: specialize TThreadList<T>;
+  AVisit: specialize TItemProcedure<T>; AMode: TThreadListMode;
+  AChunkSize: Integer = 0; APool: TThreadPoolLoopBase = nil); overload;
+generic procedure ParallelForEach<T>(AItems: specialize TThreadList<T>;
+  AVisit: specialize TItemMethod<T>; AChunkSize: Integer = 0;
+  APool: TThreadPoolLoopBase = nil); overload;
+generic procedure ParallelForEach<T>(AItems: specialize TThreadList<T>;
+  AVisit: specialize TItemMethod<T>; AMode: TThreadListMode;
+  AChunkSize: Integer = 0; APool: TThreadPoolLoopBase = nil); overload;
+generic procedure ParallelForEach<T, TListType>(AItems: TListType;
+  AVisit: specialize TItemProcedure<T>; AChunkSize: Integer = 0;
+  APool: TThreadPoolLoopBase = nil); overload;
+generic procedure ParallelForEach<T, TListType>(AItems: TListType;
+  AVisit: specialize TItemProcedure<T>; AAccess: TListAccess;
+  AChunkSize: Integer = 0; APool: TThreadPoolLoopBase = nil); overload;
+generic procedure ParallelForEach<T, TListType>(AItems: TListType;
+  AVisit: specialize TItemMethod<T>; AChunkSize: Integer = 0;
+  APool: TThreadPoolLoopBase = nil); overload;
+generic procedure ParallelForEach<T, TListType>(AItems: TListType;
+  AVisit: specialize TItemMethod<T>; AAccess: TListAccess;
+  AChunkSize: Integer = 0; APool: TThreadPoolLoopBase = nil); overload;
 
 implementation
 
@@ -553,6 +639,28 @@ begin
   end;
 end;
 
+procedure TSimpleThreadPool.ParallelFor(AFirstIndex, ALastIndex: Integer;
+  AProcedure: TThreadProcedureIndex; AChunkSize: Integer);
+begin
+  if not Assigned(AProcedure) then
+    raise EArgumentException.Create('ParallelFor requires a callback');
+  if (AFirstIndex <= ALastIndex) and IsCurrentWorkerThread then
+    raise EThreadPoolDeadlock.Create(
+      'ParallelFor cannot wait on a worker of the same pool');
+  FinishParallelFor(SubmitRange(AProcedure, AFirstIndex, ALastIndex, AChunkSize));
+end;
+
+procedure TSimpleThreadPool.ParallelFor(AFirstIndex, ALastIndex: Integer;
+  AMethod: TThreadMethodIndex; AChunkSize: Integer);
+begin
+  if not Assigned(AMethod) then
+    raise EArgumentException.Create('ParallelFor requires a callback');
+  if (AFirstIndex <= ALastIndex) and IsCurrentWorkerThread then
+    raise EThreadPoolDeadlock.Create(
+      'ParallelFor cannot wait on a worker of the same pool');
+  FinishParallelFor(SubmitRange(AMethod, AFirstIndex, ALastIndex, AChunkSize));
+end;
+
 function TSimpleThreadPool.TryQueue(AProcedure: TThreadProcedure;
   ATimeoutMS: Cardinal): Boolean;
 var
@@ -646,6 +754,208 @@ begin
 end;
 
 {$ENDREGION}
+
+procedure ParallelFor(AFirstIndex, ALastIndex: Integer;
+  AProcedure: TThreadProcedureIndex; AChunkSize: Integer);
+begin
+  GlobalThreadPool.ParallelFor(AFirstIndex, ALastIndex, AProcedure, AChunkSize);
+end;
+
+procedure ParallelFor(AFirstIndex, ALastIndex: Integer;
+  AMethod: TThreadMethodIndex; AChunkSize: Integer);
+begin
+  GlobalThreadPool.ParallelFor(AFirstIndex, ALastIndex, AMethod, AChunkSize);
+end;
+
+procedure ParallelForEach(const AItems: array of Integer;
+  AVisit: TThreadProcedureIndex; AChunkSize: Integer);
+begin
+  GlobalThreadPool.ParallelForEach(AItems, AVisit, AChunkSize);
+end;
+
+procedure ParallelForEach(const AItems: array of Integer;
+  AVisit: TThreadMethodIndex; AChunkSize: Integer);
+begin
+  GlobalThreadPool.ParallelForEach(AItems, AVisit, AChunkSize);
+end;
+
+procedure ParallelForEach(const AItems: array of string;
+  AVisit: TStringVisit; AChunkSize: Integer);
+begin
+  GlobalThreadPool.ParallelForEach(AItems, AVisit, AChunkSize);
+end;
+
+procedure ParallelForEach(const AItems: array of string;
+  AVisit: TStringVisitMethod; AChunkSize: Integer);
+begin
+  GlobalThreadPool.ParallelForEach(AItems, AVisit, AChunkSize);
+end;
+
+procedure ParallelForEach(AItems: TStrings;
+  AVisit: TStringVisit; AChunkSize: Integer);
+begin
+  GlobalThreadPool.ParallelForEach(AItems, AVisit, AChunkSize);
+end;
+
+procedure ParallelForEach(AItems: TStrings;
+  AVisit: TStringVisit; AAccess: TListAccess; AChunkSize: Integer);
+begin
+  GlobalThreadPool.ParallelForEach(AItems, AVisit, AAccess, AChunkSize);
+end;
+
+procedure ParallelForEach(AItems: TStrings;
+  AVisit: TStringVisitMethod; AChunkSize: Integer);
+begin
+  GlobalThreadPool.ParallelForEach(AItems, AVisit, AChunkSize);
+end;
+
+procedure ParallelForEach(AItems: TStrings;
+  AVisit: TStringVisitMethod; AAccess: TListAccess; AChunkSize: Integer);
+begin
+  GlobalThreadPool.ParallelForEach(AItems, AVisit, AAccess, AChunkSize);
+end;
+
+procedure ParallelForEach(AItems: TThreadList;
+  AVisit: TPointerVisit; AChunkSize: Integer);
+begin
+  GlobalThreadPool.ParallelForEach(AItems, AVisit, AChunkSize);
+end;
+
+procedure ParallelForEach(AItems: TThreadList;
+  AVisit: TPointerVisit; AMode: TThreadListMode; AChunkSize: Integer);
+begin
+  GlobalThreadPool.ParallelForEach(AItems, AVisit, AMode, AChunkSize);
+end;
+
+procedure ParallelForEach(AItems: TThreadList;
+  AVisit: TPointerVisitMethod; AChunkSize: Integer);
+begin
+  GlobalThreadPool.ParallelForEach(AItems, AVisit, AChunkSize);
+end;
+
+procedure ParallelForEach(AItems: TThreadList;
+  AVisit: TPointerVisitMethod; AMode: TThreadListMode; AChunkSize: Integer);
+begin
+  GlobalThreadPool.ParallelForEach(AItems, AVisit, AMode, AChunkSize);
+end;
+
+procedure ParallelForEach(AItems: TList;
+  AVisit: TPointerVisit; AChunkSize: Integer);
+begin
+  GlobalThreadPool.ParallelForEach(AItems, AVisit, AChunkSize);
+end;
+
+procedure ParallelForEach(AItems: TList;
+  AVisit: TPointerVisit; AAccess: TListAccess; AChunkSize: Integer);
+begin
+  GlobalThreadPool.ParallelForEach(AItems, AVisit, AAccess, AChunkSize);
+end;
+
+procedure ParallelForEach(AItems: TList;
+  AVisit: TPointerVisitMethod; AChunkSize: Integer);
+begin
+  GlobalThreadPool.ParallelForEach(AItems, AVisit, AChunkSize);
+end;
+
+procedure ParallelForEach(AItems: TList;
+  AVisit: TPointerVisitMethod; AAccess: TListAccess; AChunkSize: Integer);
+begin
+  GlobalThreadPool.ParallelForEach(AItems, AVisit, AAccess, AChunkSize);
+end;
+
+generic procedure ParallelForEach<T>(const AItems: array of T;
+  AVisit: specialize TItemProcedure<T>; AChunkSize: Integer;
+  APool: TThreadPoolLoopBase);
+begin
+  if APool = nil then
+    APool := GlobalThreadPool;
+  specialize TItemLoop<T>.Run(APool, AItems, AVisit, nil, AChunkSize);
+end;
+
+generic procedure ParallelForEach<T>(const AItems: array of T;
+  AVisit: specialize TItemMethod<T>; AChunkSize: Integer;
+  APool: TThreadPoolLoopBase);
+begin
+  if APool = nil then
+    APool := GlobalThreadPool;
+  specialize TItemLoop<T>.Run(APool, AItems, nil, AVisit, AChunkSize);
+end;
+
+generic procedure ParallelForEach<T>(AItems: specialize TThreadList<T>;
+  AVisit: specialize TItemProcedure<T>; AChunkSize: Integer; APool: TThreadPoolLoopBase);
+begin
+  if APool = nil then
+    APool := GlobalThreadPool;
+  specialize VisitThreadList<T, specialize TThreadList<T>, specialize TList<T>>(
+    APool, AItems, AVisit, nil, tlmLocked, AChunkSize);
+end;
+
+generic procedure ParallelForEach<T>(AItems: specialize TThreadList<T>;
+  AVisit: specialize TItemProcedure<T>; AMode: TThreadListMode;
+  AChunkSize: Integer; APool: TThreadPoolLoopBase);
+begin
+  if APool = nil then
+    APool := GlobalThreadPool;
+  specialize VisitThreadList<T, specialize TThreadList<T>, specialize TList<T>>(
+    APool, AItems, AVisit, nil, AMode, AChunkSize);
+end;
+
+generic procedure ParallelForEach<T>(AItems: specialize TThreadList<T>;
+  AVisit: specialize TItemMethod<T>; AChunkSize: Integer; APool: TThreadPoolLoopBase);
+begin
+  if APool = nil then
+    APool := GlobalThreadPool;
+  specialize VisitThreadList<T, specialize TThreadList<T>, specialize TList<T>>(
+    APool, AItems, nil, AVisit, tlmLocked, AChunkSize);
+end;
+
+generic procedure ParallelForEach<T>(AItems: specialize TThreadList<T>;
+  AVisit: specialize TItemMethod<T>; AMode: TThreadListMode;
+  AChunkSize: Integer; APool: TThreadPoolLoopBase);
+begin
+  if APool = nil then
+    APool := GlobalThreadPool;
+  specialize VisitThreadList<T, specialize TThreadList<T>, specialize TList<T>>(
+    APool, AItems, nil, AVisit, AMode, AChunkSize);
+end;
+
+generic procedure ParallelForEach<T, TListType>(AItems: TListType;
+  AVisit: specialize TItemProcedure<T>; AChunkSize: Integer; APool: TThreadPoolLoopBase);
+begin
+  if APool = nil then
+    APool := GlobalThreadPool;
+  specialize TListLoop<T, TListType>.Run(APool, AItems, AVisit, nil,
+    laSnapshot, AChunkSize);
+end;
+
+generic procedure ParallelForEach<T, TListType>(AItems: TListType;
+  AVisit: specialize TItemProcedure<T>; AAccess: TListAccess;
+  AChunkSize: Integer; APool: TThreadPoolLoopBase);
+begin
+  if APool = nil then
+    APool := GlobalThreadPool;
+  specialize TListLoop<T, TListType>.Run(APool, AItems, AVisit, nil,
+    AAccess, AChunkSize);
+end;
+
+generic procedure ParallelForEach<T, TListType>(AItems: TListType;
+  AVisit: specialize TItemMethod<T>; AChunkSize: Integer; APool: TThreadPoolLoopBase);
+begin
+  if APool = nil then
+    APool := GlobalThreadPool;
+  specialize TListLoop<T, TListType>.Run(APool, AItems, nil, AVisit,
+    laSnapshot, AChunkSize);
+end;
+
+generic procedure ParallelForEach<T, TListType>(AItems: TListType;
+  AVisit: specialize TItemMethod<T>; AAccess: TListAccess;
+  AChunkSize: Integer; APool: TThreadPoolLoopBase);
+begin
+  if APool = nil then
+    APool := GlobalThreadPool;
+  specialize TListLoop<T, TListType>.Run(APool, AItems, nil, AVisit,
+    AAccess, AChunkSize);
+end;
 
 initialization
   GlobalThreadPool := TSimpleThreadPool.Create;

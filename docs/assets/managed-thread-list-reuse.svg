@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="466" viewBox="0 0 760 466"
+     role="img" aria-labelledby="title desc">
+  <title id="title">What happens to the strings?</title>
+  <desc id="desc">The caller claims an array and copies entries under the list lock. It unlocks before processing. After workers finish it releases the strings, clears the array, and returns the storage to the pool.</desc>
+  <rect width="760" height="466" rx="16" fill="#0d1b3c"/>
+  <g font-family="Segoe UI, sans-serif" fill="#f4f7ff" font-size="18">
+    <text x="28" y="43" font-size="27" font-weight="700">What happens to the strings?</text>
+    <text x="28" y="74" fill="#c9d7f3">Default · up to four idle arrays per pool · no retained strings</text>
+    <path d="M52 111V396" stroke="#47648d" stroke-width="3"/>
+    <g transform="translate(0 117)">
+      <circle cx="52" cy="0" r="18" fill="#fbca72"/>
+      <text x="52" y="6" text-anchor="middle" font-weight="700" fill="#0d1b3c">1</text>
+      <text x="90" y="6" font-size="21" font-weight="700">Claim storage</text>
+      <text x="90" y="32" fill="#c9d7f3">Take a matching idle array or allocate a fresh one.</text>
+      <rect x="601" y="-18" width="131" height="31" rx="15" fill="#192f52"/>
+      <text x="666" y="4" font-size="15" text-anchor="middle" font-weight="700" fill="#fbca72">LOCKED</text>
+    </g>
+    <g transform="translate(0 189)">
+      <circle cx="52" cy="0" r="18" fill="#fbca72"/>
+      <text x="52" y="6" text-anchor="middle" font-weight="700" fill="#0d1b3c">2</text>
+      <text x="90" y="6" font-size="21" font-weight="700">Copy live entries</text>
+      <text x="90" y="32" fill="#c9d7f3">Pascal assignment retains the strings in the snapshot.</text>
+      <rect x="601" y="-18" width="131" height="31" rx="15" fill="#192f52"/>
+      <text x="666" y="4" font-size="15" text-anchor="middle" font-weight="700" fill="#fbca72">LOCKED</text>
+    </g>
+    <g transform="translate(0 261)">
+      <circle cx="52" cy="0" r="18" fill="#66e2d0"/>
+      <text x="52" y="6" text-anchor="middle" font-weight="700" fill="#0d1b3c">3</text>
+      <text x="90" y="6" font-size="21" font-weight="700">Run callbacks</text>
+      <text x="90" y="32" fill="#c9d7f3">Writers can now change or clear the original list.</text>
+      <rect x="601" y="-18" width="131" height="31" rx="15" fill="#192f52"/>
+      <text x="666" y="4" font-size="15" text-anchor="middle" font-weight="700" fill="#66e2d0">UNLOCKED</text>
+    </g>
+    <g transform="translate(0 333)">
+      <circle cx="52" cy="0" r="18" fill="#66e2d0"/>
+      <text x="52" y="6" text-anchor="middle" font-weight="700" fill="#0d1b3c">4</text>
+      <text x="90" y="6" font-size="21" font-weight="700">Release references</text>
+      <text x="90" y="32" fill="#c9d7f3">After all workers finish, finalize every string and clear the slots.</text>
+      <rect x="601" y="-18" width="131" height="31" rx="15" fill="#192f52"/>
+      <text x="666" y="4" font-size="15" text-anchor="middle" font-weight="700" fill="#66e2d0">UNLOCKED</text>
+    </g>
+    <g transform="translate(0 405)">
+      <circle cx="52" cy="0" r="18" fill="#adbaf6"/>
+      <text x="52" y="6" text-anchor="middle" font-weight="700" fill="#0d1b3c">5</text>
+      <text x="90" y="6" font-size="21" font-weight="700">Return storage</text>
+      <text x="90" y="32" fill="#c9d7f3">Only the cleared array can be claimed by another call.</text>
+      <rect x="601" y="-18" width="131" height="31" rx="15" fill="#192f52"/>
+      <text x="666" y="4" font-size="15" text-anchor="middle" font-weight="700" fill="#adbaf6">IDLE</text>
+    </g>
+  </g>
+</svg>

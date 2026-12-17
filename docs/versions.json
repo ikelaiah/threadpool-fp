@@ -1,12 +1,16 @@
 {
   "schema_version": 1,
-  "current": "0.9.1",
+  "current": "0.10.0",
   "site_url": "https://ikelaiah.github.io/threadpool-fp",
   "repository_url": "https://github.com/ikelaiah/threadpool-fp",
   "versions": [
     {
+      "release": "0.10.0",
+      "source_ref": "v0.10.0"
+    },
+    {
       "release": "0.9.1",
-      "source_ref": "main"
+      "source_ref": "17ad118783b83a427438c6cd0b8d5143ad41ef64"
     }
   ]
 }

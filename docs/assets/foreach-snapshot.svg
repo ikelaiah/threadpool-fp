@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="412" viewBox="0 0 760 412"
+     role="img" aria-labelledby="title desc">
+  <title id="title">CRC-32 timings for 131,072 blocks of 64 bytes</title>
+  <desc id="desc">In nine rounds, ParallelForEach with a snapshot ranged from 7.87 to 8.28 milliseconds. Direct access ranged from 6.31 to 6.68 milliseconds and ParallelFor ranged from 6.26 to 6.44 milliseconds.</desc>
+  <rect width="760" height="412" rx="16" fill="#0d1b3c"/>
+  <g font-family="Segoe UI, sans-serif" fill="#f4f7ff">
+    <text x="28" y="43" font-size="27" font-weight="700">The cost of copying 131,072 records</text>
+    <text x="28" y="75" font-size="19" fill="#c9d7f3">8 MiB in 64-byte blocks · four workers · lower times are better</text>
+    <g stroke="#354967" stroke-width="1.5">
+      <path d="M224 132V321 M304 132V321 M384 132V321 M464 132V321 M544 132V321 M624 132V321"/>
+      <path d="M28 191H732 M28 261H732"/>
+    </g>
+    <g font-size="17" text-anchor="middle" fill="#c9d7f3">
+      <text x="224" y="118">6 ms</text>
+      <text x="304" y="118">6.5</text>
+      <text x="384" y="118">7</text>
+      <text x="464" y="118">7.5</text>
+      <text x="544" y="118">8</text>
+      <text x="624" y="118">8.5</text>
+      <text x="692" y="118" font-weight="600">Median</text>
+    </g>
+    <g transform="translate(0 155)" fill="#fbca72">
+      <text x="28" y="7" font-size="20" font-family="Consolas, monospace">With snapshot</text>
+      <path d="M523.59 -10V10 M523.59 0H588.40 M588.40 -10V10" stroke="#fbca72" stroke-width="3"/>
+      <circle cx="543.64" cy="0" r="8" stroke="#0d1b3c" stroke-width="2"/>
+      <text x="692" y="7" text-anchor="middle" font-size="20" font-weight="700">8.00 ms</text>
+    </g>
+    <g transform="translate(0 225)" fill="#bbaaff">
+      <text x="28" y="7" font-size="20" font-family="Consolas, monospace">ParallelForEach</text>
+      <path d="M273.49 -10V10 M273.49 0H332.34 M332.34 -10V10" stroke="#bbaaff" stroke-width="3"/>
+      <circle cx="284.92" cy="0" r="8" stroke="#0d1b3c" stroke-width="2"/>
+      <text x="692" y="7" text-anchor="middle" font-size="20" font-weight="700">6.38 ms</text>
+    </g>
+    <g transform="translate(0 295)" fill="#66e2d0">
+      <text x="28" y="7" font-size="20" font-family="Consolas, monospace">ParallelFor</text>
+      <path d="M265.33 -10V10 M265.33 0H294.95 M294.95 -10V10" stroke="#66e2d0" stroke-width="3"/>
+      <circle cx="274.00" cy="0" r="8" stroke="#0d1b3c" stroke-width="2"/>
+      <text x="692" y="7" text-anchor="middle" font-size="20" font-weight="700">6.31 ms</text>
+    </g>
+    <rect x="25" y="340" width="710" height="50" rx="8" fill="#172c50"/>
+    <path d="M50 357V373 M50 365H110 M110 357V373" stroke="#d7e4fb" stroke-width="2"/>
+    <circle cx="77" cy="365" r="7" fill="#d7e4fb" stroke="#172c50" stroke-width="2"/>
+    <text x="132" y="372" font-size="18" fill="#d7e4fb">Lines span the fastest to slowest sample. Dots mark medians.</text>
+  </g>
+</svg>

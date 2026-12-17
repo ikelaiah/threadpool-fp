@@ -27,7 +27,7 @@ lazbuild package/lazarus/threadpool_fp.lpk
 Or compile a single example directly with FPC:
 
 ```bash
-fpc -Fu./src examples/SimpleDemo/SimpleDemo.lpr
+fpc "-Fu./src" examples/SimpleDemo/SimpleDemo.lpr
 ```
 
 ## Running the tests
@@ -39,6 +39,9 @@ lazbuild tests/TestRunner.lpi
 # Linux / macOS
 ./tests/TestRunner -a -p --format=plain
 ```
+
+Set `THREADPOOL_TEST_TRACE=1` to include the bounded pool's setup and
+teardown messages when diagnosing a failing test.
 
 All tests should pass before you submit a change. The full suite normally takes
 only a few seconds, although timing varies by machine.

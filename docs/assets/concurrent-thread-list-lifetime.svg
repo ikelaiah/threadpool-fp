@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="492" viewBox="0 0 760 492"
+     role="img" aria-labelledby="title desc">
+  <title id="title">One pool, four independent snapshots</title>
+  <desc id="desc">Each caller copies under the list lock. Processing overlaps across the four separate arrays. A finished call can return its buffer while the others are still running.</desc>
+  <rect width="760" height="492" rx="16" fill="#0d1b3c"/>
+  <g font-family="Segoe UI, sans-serif" fill="#f4f7ff" font-size="18">
+    <text x="28" y="43" font-size="27" font-weight="700">One pool, four independent snapshots</text>
+    <text x="28" y="76" fill="#c9d7f3">Four callers share a list. Each gets its own snapshot.</text>
+    <rect x="28" y="104" width="16" height="16" rx="4" fill="#fbca72"/>
+    <text x="53" y="118" font-size="17">Copy under lock</text>
+    <rect x="237" y="104" width="16" height="16" rx="4" fill="#adbaf6"/>
+    <text x="262" y="118" font-size="17">Process after unlock</text>
+    <rect x="484" y="104" width="16" height="16" rx="4" fill="#66e2d0"/>
+    <text x="509" y="118" font-size="17">Ready for reuse</text>
+    <text x="28" y="173" font-weight="600">Buffer 1</text>
+    <rect x="148" y="151" width="584" height="34" rx="7" fill="#233a60"/>
+    <rect x="148" y="151" width="53" height="34" rx="6" fill="#fbca72"/>
+    <rect x="204" y="151" width="271" height="34" rx="6" fill="#adbaf6"/>
+    <rect x="478" y="151" width="254" height="34" rx="6" fill="#66e2d0"/>
+    <text x="341" y="174" font-size="16" font-weight="700" fill="#0d1b3c" text-anchor="middle">Call A</text>
+    <text x="28" y="227" font-weight="600">Buffer 2</text>
+    <rect x="148" y="205" width="584" height="34" rx="7" fill="#233a60"/>
+    <rect x="204" y="205" width="53" height="34" rx="6" fill="#fbca72"/>
+    <rect x="260" y="205" width="325" height="34" rx="6" fill="#adbaf6"/>
+    <rect x="588" y="205" width="144" height="34" rx="6" fill="#66e2d0"/>
+    <text x="424" y="228" font-size="16" font-weight="700" fill="#0d1b3c" text-anchor="middle">Call B</text>
+    <text x="28" y="281" font-weight="600">Buffer 3</text>
+    <rect x="148" y="259" width="584" height="34" rx="7" fill="#233a60"/>
+    <rect x="260" y="259" width="53" height="34" rx="6" fill="#fbca72"/>
+    <rect x="316" y="259" width="228" height="34" rx="6" fill="#adbaf6"/>
+    <rect x="547" y="259" width="185" height="34" rx="6" fill="#66e2d0"/>
+    <text x="431" y="282" font-size="16" font-weight="700" fill="#0d1b3c" text-anchor="middle">Call C</text>
+    <text x="28" y="335" font-weight="600">Buffer 4</text>
+    <rect x="148" y="313" width="584" height="34" rx="7" fill="#233a60"/>
+    <rect x="316" y="313" width="53" height="34" rx="6" fill="#fbca72"/>
+    <rect x="372" y="313" width="283" height="34" rx="6" fill="#adbaf6"/>
+    <rect x="658" y="313" width="74" height="34" rx="6" fill="#66e2d0"/>
+    <text x="515" y="336" font-size="16" font-weight="700" fill="#0d1b3c" text-anchor="middle">Call D</text>
+    <path d="M148 377H728l-8 -6m8 6l-8 6" stroke="#94aad4" stroke-width="2" fill="none"/>
+    <text x="28" y="382" fill="#c9d7f3">Time</text>
+    <text x="28" y="429" font-weight="600" fill="#66e2d0">A buffer returns only after its workers finish and cleanup ends.</text>
+    <text x="28" y="461" fill="#c9d7f3">The list lock serializes copies. Workers can process earlier copies meanwhile.</text>
+  </g>
+</svg>

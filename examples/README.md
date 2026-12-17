@@ -1,7 +1,12 @@
 # Threadpool-fp examples
 
-Start with [`Starter`](Starter/). It is the smallest complete program and shows
-the default `GlobalThreadPool.Queue` plus `WaitForAll` workflow.
+Start with [Parallel squares](documentation/13_parallel_for.pas) to turn
+a loop into one blocking call. Try [Count CSV files](documentation/14_parallel_for_each.pas)
+to process each item in an array or list directly. [Filter pending orders](documentation/16_typed_thread_list.pas)
+uses locked and snapshot modes with a typed thread list.
+[Limit snapshot storage](documentation/17_snapshot_cache.pas) sets a per-pool
+budget and shows a miss, a hit and an eviction across two passes. For background work, [Starter](Starter/)
+shows how to queue several callbacks before waiting for all of them.
 
 ## Learn the core API
 

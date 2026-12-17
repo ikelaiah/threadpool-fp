@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="438" viewBox="0 0 760 438"
+     role="img" aria-labelledby="title desc">
+  <title id="title">What does reuse change?</title>
+  <desc id="desc">Two panels compare fresh allocation with reuse during creation and cleanup. Both methods release all string references before returning.</desc>
+  <rect width="760" height="438" rx="16" fill="#0d1b3c"/>
+  <g font-family="Segoe UI, sans-serif" fill="#f4f7ff" font-size="18">
+    <text x="28" y="43" font-size="27" font-weight="700">What does reuse change?</text>
+    <text x="28" y="75" fill="#c9d7f3">131,072 entries · repeat run · median time per snapshot</text>
+    <text x="168" y="119" font-weight="700" font-size="20">Create snapshot</text>
+    <text x="168" y="149" text-anchor="middle" font-size="15" fill="#c9d7f3">0 ms</text>
+    <path d="M168 172V265 M168 317V410" stroke="#374d73"/>
+    <text x="258" y="149" text-anchor="middle" font-size="15" fill="#c9d7f3">8 ms</text>
+    <path d="M258 172V265 M258 317V410" stroke="#374d73"/>
+    <text x="348" y="149" text-anchor="middle" font-size="15" fill="#c9d7f3">16 ms</text>
+    <path d="M348 172V265 M348 317V410" stroke="#374d73"/>
+    <text x="459" y="119" font-weight="700" font-size="20">Release references</text>
+    <text x="459" y="149" text-anchor="middle" font-size="15" fill="#c9d7f3">0 ms</text>
+    <path d="M459 172V265 M459 317V410" stroke="#374d73"/>
+    <text x="549" y="149" text-anchor="middle" font-size="15" fill="#c9d7f3">8 ms</text>
+    <path d="M549 172V265 M549 317V410" stroke="#374d73"/>
+    <text x="639" y="149" text-anchor="middle" font-size="15" fill="#c9d7f3">16 ms</text>
+    <path d="M639 172V265 M639 317V410" stroke="#374d73"/>
+    <text x="28" y="181" font-size="21" font-weight="700">Strings</text>
+    <text x="28" y="217" fill="#adbaf6">Fresh</text>
+    <rect x="168" y="200" width="52.25" height="22" rx="5" fill="#adbaf6"/>
+    <text x="229.25" y="217" fill="#adbaf6" font-weight="700">4.64 ms</text>
+    <rect x="459" y="200" width="52.63" height="22" rx="5" fill="#adbaf6"/>
+    <text x="520.63" y="217" fill="#adbaf6" font-weight="700">4.68 ms</text>
+    <text x="28" y="256" fill="#66e2d0">Reuse</text>
+    <rect x="168" y="239" width="51.12" height="22" rx="5" fill="#66e2d0"/>
+    <text x="228.12" y="256" fill="#66e2d0" font-weight="700">4.54 ms</text>
+    <rect x="459" y="239" width="47.81" height="22" rx="5" fill="#66e2d0"/>
+    <text x="515.81" y="256" fill="#66e2d0" font-weight="700">4.25 ms</text>
+    <text x="28" y="326" font-size="21" font-weight="700">Records</text>
+    <text x="28" y="362" fill="#adbaf6">Fresh</text>
+    <rect x="168" y="345" width="119.17" height="22" rx="5" fill="#adbaf6"/>
+    <text x="296.17" y="362" fill="#adbaf6" font-weight="700">10.59 ms</text>
+    <rect x="459" y="345" width="77.40" height="22" rx="5" fill="#adbaf6"/>
+    <text x="545.40" y="362" fill="#adbaf6" font-weight="700">6.88 ms</text>
+    <text x="28" y="401" fill="#66e2d0">Reuse</text>
+    <rect x="168" y="384" width="87.91" height="22" rx="5" fill="#66e2d0"/>
+    <text x="264.91" y="401" fill="#66e2d0" font-weight="700">7.81 ms</text>
+    <rect x="459" y="384" width="74.96" height="22" rx="5" fill="#66e2d0"/>
+    <text x="542.96" y="401" fill="#66e2d0" font-weight="700">6.66 ms</text>
+    <path d="M28 286H732" stroke="#374d73"/>
+  </g>
+</svg>

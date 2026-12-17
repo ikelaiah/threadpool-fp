@@ -1,13 +1,12 @@
 program CancelPendingTask;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$J-}
 
 uses
   {$IFDEF UNIX}
   cthreads, // must be first on Linux and macOS
   {$ENDIF}
-  SyncObjs,
-  ThreadPool.Simple, ThreadPool.Tasks, ThreadPool.ProducerConsumer;
+  SyncObjs, ThreadPool.Tasks, ThreadPool.ProducerConsumer;
 
 var
   Gate: TEvent;
@@ -23,27 +22,28 @@ end;
 
 var
   Pool: TProducerConsumerThreadPool;
-  Tasks: array[1..4] of IThreadPoolTask;
   Task: IThreadPoolTask;
   I: Integer;
 begin
   Gate := TEvent.Create(nil, True, False, '');
-  Pool := TProducerConsumerThreadPool.Create(4, 16);
   try
-    { Occupy every worker so the task below stays pending. }
-    for I := 1 to 4 do
-      Tasks[I] := Pool.Submit(@HoldCallbacks);
+    Pool := TProducerConsumerThreadPool.Create(4, 16);
+    try
+      { Occupy every worker so the task below stays pending. }
+      for I := 1 to 4 do
+        Pool.Queue(@HoldCallbacks);
 
-    Task := Pool.Submit(@Unused);
+      Task := Pool.Submit(@Unused);
 
-    if Task.Cancel then
-      WriteLn('Cancelled while pending')
-    else
-      WriteLn('Could not cancel');
-
-    Gate.SetEvent;
-    Pool.WaitForAll;
+      if Task.Cancel then
+        WriteLn('Cancelled while pending')
+      else
+        WriteLn('Could not cancel');
+    finally
+      Gate.SetEvent;  // release workers before Free waits for them
+      Pool.Free;
+    end;
   finally
-    Pool.Free;
+    Gate.Free;
   end;
 end.

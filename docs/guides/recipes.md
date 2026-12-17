@@ -6,9 +6,311 @@ compiled with FPC 3.2.2 and checked against the stated output by
 `tools/test_docs_examples.py`. Copy the whole program, or the relevant lines,
 into your own project.
 
-All programs follow the same shape: create the pool (or use `GlobalThreadPool`),
-queue work, **wait**, then read results. Study the [Beginner Guide]
-(../getting-started/beginner-guide.md) if the pieces are unfamiliar.
+Start with a loop if you need the results immediately. For background work,
+choose a recipe that returns a task or a batch. The [Beginner Guide](../getting-started/beginner-guide.md)
+explains when each kind of wait finishes.
+
+## Run a parallel for loop
+
+Give each index its own output slot. Once `ParallelFor` returns, the caller
+can print the values in order. See [Parallel loops and ranges](ranges.md)
+for chunk sizes and failure handling.
+
+```pascal
+program ParallelSquares;
+
+{$mode objfpc}{$H+}{$J-}
+
+uses
+  {$IFDEF UNIX}cthreads,{$ENDIF}
+  ThreadPool.Simple;
+
+var
+  Squares: array[1..6] of Integer;
+  I: Integer;
+
+procedure Square(Index: Integer);
+begin
+  Squares[Index] := Index * Index;
+end;
+
+begin
+  ParallelFor(Low(Squares), High(Squares), @Square);
+
+  Write('Squares =');
+  for I := Low(Squares) to High(Squares) do
+    Write(' ', Squares[I]);
+  WriteLn;
+end.
+```
+
+```text
+Squares = 1 4 9 16 25 36
+```
+
+[Source program](../../examples/documentation/13_parallel_for.pas)
+
+## Process each item in an array or list
+
+Use the same callback for an array of file names and a `TStringList`.
+Each call receives one name. Workers can find matches at the same time,
+so `InterlockedIncrement` updates the shared count safely. This example
+only checks names and never opens a file. The last call uses
+`ReadOnlyList` to skip the copy. See [list access and locking](ranges.md#reading-lists-safely)
+before using this option with shared data.
+
+```pascal
+program CountCsvFiles;
+
+{$mode objfpc}{$H+}{$J-}
+
+uses
+  {$IFDEF UNIX}cthreads,{$ENDIF}
+  Classes, SysUtils, ThreadPool.Simple;
+
+var
+  CsvCount: Integer;
+  Files: TStringList;
+
+procedure CountCsv(const FileName: string);
+begin
+  if SameText(ExtractFileExt(FileName), '.csv') then
+    InterlockedIncrement(CsvCount);
+end;
+
+begin
+  CsvCount := 0;
+  ParallelForEach(['orders.csv', 'notes.txt', 'sales.CSV'], @CountCsv);
+  WriteLn('CSV files in array = ', CsvCount);
+
+  Files := TStringList.Create;
+  try
+    Files.Add('prices.csv');
+    Files.Add('report.pdf');
+    CsvCount := 0;
+    ParallelForEach(Files, @CountCsv);
+    WriteLn('CSV files in list = ', CsvCount);
+
+    { This program owns Files and leaves it unchanged during the call. }
+    CsvCount := 0;
+    ParallelForEach(Files, @CountCsv, ReadOnlyList);
+    WriteLn('CSV files read directly = ', CsvCount);
+  finally
+    Files.Free;
+  end;
+end.
+```
+
+```text
+CSV files in array = 2
+CSV files in list = 1
+CSV files read directly = 1
+```
+
+[Source program](../../examples/documentation/14_parallel_for_each.pas)
+
+## Process a typed thread list
+
+Use `TThreadList<Integer>` from `Generics.Collections` to pass an amount
+directly to each callback. The first and last passes hold the list lock
+while summing. The middle pass takes a snapshot so `Remove` can acquire
+the lock. The total is shared across workers, so `AddAmount` updates it
+atomically.
+
+```pascal
+program FilterPendingOrders;
+
+{$mode objfpc}{$H+}{$J-}
+
+uses
+  {$IFDEF UNIX}cthreads,{$ENDIF}
+  Generics.Collections, ThreadPool.Simple;
+
+type
+  TPendingOrders = specialize TThreadList<Integer>;
+
+var
+  Pending: TPendingOrders;
+  Total: Integer;
+
+procedure AddAmount(Amount: Integer);
+begin
+  InterlockedExchangeAdd(Total, Amount);
+end;
+
+procedure RemoveSmallOrder(Amount: Integer);
+begin
+  if Amount < 15 then
+    Pending.Remove(Amount);
+end;
+
+begin
+  Pending := TPendingOrders.Create;
+  try
+    Pending.Add(7);
+    Pending.Add(12);
+    Pending.Add(23);
+
+    Total := 0;
+    specialize ParallelForEach<Integer>(Pending, @AddAmount);
+    WriteLn('Original total = ', Total);
+
+    // Remove takes the lock, so release it before the callbacks run.
+    specialize ParallelForEach<Integer>(Pending, @RemoveSmallOrder, ListSnapshot);
+
+    Total := 0;
+    specialize ParallelForEach<Integer>(Pending, @AddAmount);
+    WriteLn('Remaining total = ', Total);
+  finally
+    Pending.Free;
+  end;
+end.
+```
+
+```text
+Original total = 42
+Remaining total = 23
+```
+
+[Source program](../../examples/documentation/16_typed_thread_list.pas) ·
+[Choosing a TThreadList mode](ranges.md#choosing-a-tthreadlist-mode)
+
+## Limit snapshot storage
+
+One pass over 16,384 integers needs a 64 KiB snapshot. Run it twice
+to see one miss and one hit. Disabling the cache releases the idle
+array and leaves the peak visible in the statistics.
+
+```pascal
+program LimitSnapshotStorage;
+
+{$mode objfpc}{$H+}{$J-}
+
+uses
+  {$IFDEF UNIX}cthreads,{$ENDIF}
+  Generics.Collections, ThreadPool.Loops, ThreadPool.Simple;
+
+const
+  KiB = 1024;
+
+var
+  Pool: TSimpleThreadPool;
+  Orders: specialize TThreadList<Integer>;
+  Items: specialize TList<Integer>;
+  Info: TSnapshotCacheInfo;
+  I, Pass, Total: Integer;
+
+procedure AddAmount(Amount: Integer);
+begin
+  InterlockedExchangeAdd(Total, Amount);
+end;
+
+begin
+  Pool := TSimpleThreadPool.Create(4);
+  Orders := specialize TThreadList<Integer>.Create;
+  try
+    // Up to two idle arrays, 256 KiB combined, 128 KiB each.
+    Pool.ConfigureSnapshotCache(2, 256 * KiB, 128 * KiB);
+    Items := Orders.LockList;
+    try
+      for I := 1 to 16384 do
+        Items.Add(2);
+    finally
+      Orders.UnlockList;
+    end;
+
+    // The first pass allocates storage. The second reuses it.
+    Pool.ResetSnapshotCacheStats;
+    for Pass := 1 to 2 do
+    begin
+      Total := 0;
+      specialize ParallelForEach<Integer>(Orders, @AddAmount, ListSnapshot, 0, Pool);
+      WriteLn('Pass ', Pass, ' total = ', Total);
+    end;
+    Info := Pool.SnapshotCacheInfo;
+    WriteLn('Hits = ', Info.Hits, ', misses = ', Info.Misses);
+    WriteLn('Idle storage = ', Info.IdleBytes div KiB, ' KiB');
+
+    Pool.ConfigureSnapshotCache(0);
+    Info := Pool.SnapshotCacheInfo;
+    WriteLn('Evictions = ', Info.Evictions, ', idle buffers = ', Info.IdleBuffers);
+    WriteLn('Peak idle storage = ', Info.PeakIdleBytes div KiB, ' KiB');
+  finally
+    Orders.Free;
+    Pool.Free;
+  end;
+end.
+```
+
+```text
+Pass 1 total = 32768
+Pass 2 total = 32768
+Hits = 1, misses = 1
+Idle storage = 64 KiB
+Evictions = 1, idle buffers = 0
+Peak idle storage = 64 KiB
+```
+
+[Source program](../../examples/documentation/17_snapshot_cache.pas) ·
+[Choose a budget](snapshot-cache-benchmark.md) ·
+[Read the counters](snapshot-stats-benchmark.md)
+
+## Remove completed items from a shared list
+
+`Pending.Remove` needs the list lock. Use `ListSnapshot` so the caller
+releases it before any callback starts. Each pointer refers to an element
+of `Values`, which stays alive even after the pointer leaves the list.
+
+```pascal
+program ProcessPendingItems;
+
+{$mode objfpc}{$H+}{$J-}
+
+uses
+  {$IFDEF UNIX}cthreads,{$ENDIF}
+  Classes, ThreadPool.Simple;
+
+var
+  Pending: TThreadList;
+  Values: array[1..3] of Integer = (7, 12, 23);
+  Total, I, Remaining: Integer;
+  Items: TList;
+
+procedure ProcessItem(Item: Pointer);
+begin
+  InterlockedExchangeAdd(Total, PInteger(Item)^);
+  Pending.Remove(Item);  // Remove takes the list lock.
+end;
+
+begin
+  Pending := TThreadList.Create;
+  try
+    Total := 0;
+    for I := Low(Values) to High(Values) do
+      Pending.Add(@Values[I]);
+
+    ParallelForEach(Pending, @ProcessItem, ListSnapshot);
+    WriteLn('Total = ', Total);
+    Items := Pending.LockList;
+    try
+      Remaining := Items.Count;
+    finally
+      Pending.UnlockList;
+    end;
+    WriteLn('Remaining = ', Remaining);
+  finally
+    Pending.Free;
+  end;
+end.
+```
+
+```text
+Total = 42
+Remaining = 0
+```
+
+[Source program](../../examples/documentation/15_thread_list_snapshot.pas) ·
+[Choosing a TThreadList mode](ranges.md#choosing-a-tthreadlist-mode)
 
 ## Queue an indexed procedure over a range
 
@@ -19,7 +321,7 @@ queue work, **wait**, then read results. Study the [Beginner Guide]
 ```pascal
 program ParallelIndexProcessing;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$J-}
 
 uses
   {$IFDEF UNIX}
@@ -50,11 +352,12 @@ begin
     Inc(Total, Results[I]);
 
   WriteLn('Squares total: ', Total);
-end.```
+end.
+```
 
-**Expected output:**
-
-`Squares total: 328350`
+```text
+Squares total: 328350
+```
 
 **Caveat:** each callback writes a **distinct** `Results[Index]` slot, which is safe without locking; callbacks that touch shared fields or counters need their own synchronization (see the object-method recipe). The submission order does not predict completion order.
 
@@ -69,7 +372,7 @@ end.```
 ```pascal
 program ObjectMethodCallback;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$J-}
 
 uses
   {$IFDEF UNIX}
@@ -137,11 +440,12 @@ begin
   finally
     Counter.Free;
   end;
-end.```
+end.
+```
 
-**Expected output:**
-
-`Counted 10 items`
+```text
+Counted 10 items
+```
 
 **Caveat:** the queued method holds a live reference to `Counter`. `WaitForAll` must return before `Counter.Free`, or a still-running method dereferences a freed object.
 
@@ -156,7 +460,7 @@ end.```
 ```pascal
 program WaitTimeout;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$J-}
 
 uses
   {$IFDEF UNIX}
@@ -179,11 +483,12 @@ begin
     WriteLn('Finished within 2 s')
   else
     WriteLn('Still busy');
-end.```
+end.
+```
 
-**Expected output:**
-
-`Finished within 2 s`
+```text
+Finished within 2 s
+```
 
 **Caveat:** `WaitFor(TimeoutMS)` returns `True` for any terminal state (completed, failed, or cancelled). Inspect `Task.State` to distinguish them.
 
@@ -198,7 +503,7 @@ end.```
 ```pascal
 program ObserveOneTask;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$J-}
 
 uses
   {$IFDEF UNIX}
@@ -221,11 +526,12 @@ begin
     WriteLn('Task completed')
   else
     WriteLn('Task did not complete: ', Task.ErrorMessage);
-end.```
+end.
+```
 
-**Expected output:**
-
-`Task completed`
+```text
+Task completed
+```
 
 **Caveat:** `WaitFor(0)` is an immediate check and may return `False` while the task is still pending or running.
 
@@ -240,7 +546,7 @@ end.```
 ```pascal
 program BatchTasks;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$J-}
 
 uses
   {$IFDEF UNIX}
@@ -267,11 +573,12 @@ begin
   WriteLn(Batch.Count, ' tasks, ',
           Batch.FinishedCount, ' finished, ',
           Batch.FailedCount, ' failed');
-end.```
+end.
+```
 
-**Expected output:**
-
-`5 tasks, 5 finished, 0 failed`
+```text
+5 tasks, 5 finished, 0 failed
+```
 
 **Caveat:** `WaitFor` waits on the entries present when the call starts. Count properties are thread-safe snapshots; a task can change state immediately after you read one.
 
@@ -286,7 +593,7 @@ end.```
 ```pascal
 program SubmitRangeChunking;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$J-}
 
 uses
   {$IFDEF UNIX}
@@ -316,11 +623,12 @@ begin
     Inc(Total, Results[I]);
 
   WriteLn('Range total: ', Total);
-end.```
+end.
+```
 
-**Expected output:**
-
-`Range total: 39800`
+```text
+Range total: 39800
+```
 
 **Caveat:** bounds are inclusive. Automatic chunking queues at most `ThreadCount * 4` tasks, each handling a contiguous range. `RangeTasks.WaitFor` blocks until every chunk finished.
 
@@ -335,14 +643,13 @@ end.```
 ```pascal
 program CancelPendingTask;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$J-}
 
 uses
   {$IFDEF UNIX}
   cthreads, // must be first on Linux and macOS
   {$ENDIF}
-  SyncObjs,
-  ThreadPool.Simple, ThreadPool.Tasks, ThreadPool.ProducerConsumer;
+  SyncObjs, ThreadPool.Tasks, ThreadPool.ProducerConsumer;
 
 var
   Gate: TEvent;
@@ -358,36 +665,38 @@ end;
 
 var
   Pool: TProducerConsumerThreadPool;
-  Tasks: array[1..4] of IThreadPoolTask;
   Task: IThreadPoolTask;
   I: Integer;
 begin
   Gate := TEvent.Create(nil, True, False, '');
-  Pool := TProducerConsumerThreadPool.Create(4, 16);
   try
-    { Occupy every worker so the task below stays pending. }
-    for I := 1 to 4 do
-      Tasks[I] := Pool.Submit(@HoldCallbacks);
+    Pool := TProducerConsumerThreadPool.Create(4, 16);
+    try
+      { Occupy every worker so the task below stays pending. }
+      for I := 1 to 4 do
+        Pool.Queue(@HoldCallbacks);
 
-    Task := Pool.Submit(@Unused);
+      Task := Pool.Submit(@Unused);
 
-    if Task.Cancel then
-      WriteLn('Cancelled while pending')
-    else
-      WriteLn('Could not cancel');
-
-    Gate.SetEvent;
-    Pool.WaitForAll;
+      if Task.Cancel then
+        WriteLn('Cancelled while pending')
+      else
+        WriteLn('Could not cancel');
+    finally
+      Gate.SetEvent;  // release workers before Free waits for them
+      Pool.Free;
+    end;
   finally
-    Pool.Free;
+    Gate.Free;
   end;
-end.```
+end.
+```
 
-**Expected output:**
+```text
+Cancelled while pending
+```
 
-`Cancelled while pending`
-
-**Caveat:** `Cancel` wins only while the task is `ttsPending`; the four holders below keep every worker busy so this stays deterministic. It never interrupts a running callback, and it is not an error (no `OnError`, no `LastError`).
+**Caveat:** `Cancel` wins only while the task is `ttsPending`; the four waiting callbacks keep every worker busy so this stays deterministic. It never interrupts a running callback, and it is not an error (no `OnError`, no `LastError`).
 
 [Source program](../../examples/documentation/07_cancel_pending.pas)
 
@@ -400,7 +709,7 @@ end.```
 ```pascal
 program CollectErrors;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$J-}
 
 uses
   {$IFDEF UNIX}
@@ -427,9 +736,8 @@ begin
   WriteLn(GlobalThreadPool.ErrorCount, ' error(s) recorded');
   if GlobalThreadPool.ErrorCount > 0 then
     WriteLn(GlobalThreadPool.LastError);
-end.```
-
-**Expected output:**
+end.
+```
 
 ```text
 3 error(s) recorded
@@ -449,7 +757,7 @@ boom
 ```pascal
 program OnErrorCallback;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$J-}
 
 uses
   {$IFDEF UNIX}
@@ -465,14 +773,22 @@ type
     FCount: Integer;
   public
     constructor Create;
+    destructor Destroy; override;
     procedure Handle(const AMessage: string);
     function GetCount: Integer;
   end;
 
 constructor TErrorRecorder.Create;
 begin
+  inherited Create;
   FLock := TCriticalSection.Create;
   FCount := 0;
+end;
+
+destructor TErrorRecorder.Destroy;
+begin
+  FLock.Free;
+  inherited Destroy;
 end;
 
 procedure TErrorRecorder.Handle(const AMessage: string);
@@ -517,13 +833,15 @@ begin
     WriteLn('OnError fired ', Recorder.GetCount, ' time(s)');
   finally
     GlobalThreadPool.OnError := nil;
+    GlobalThreadPool.WaitForAll;  // an in-flight handler may still use Recorder
     Recorder.Free;
   end;
-end.```
+end.
+```
 
-**Expected output:**
-
-`OnError fired 3 time(s)`
+```text
+OnError fired 3 time(s)
+```
 
 **Caveat:** the handler runs **synchronously on the worker thread** that caught the error. Keep it short, bounded, and thread-safe; the pool contains handler exceptions, but a blocking handler delays `WaitForAll` and `Shutdown`.
 
@@ -538,14 +856,14 @@ end.```
 ```pascal
 program BoundedTryQueue;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$J-}
 
 uses
   {$IFDEF UNIX}
   cthreads, // must be first on Linux and macOS
   {$ENDIF}
   SysUtils, SyncObjs,
-  ThreadPool.Types, ThreadPool.Simple, ThreadPool.Tasks, ThreadPool.ProducerConsumer;
+  ThreadPool.Types, ThreadPool.ProducerConsumer;
 
 var
   Gate: TEvent;
@@ -564,37 +882,40 @@ var
   I, Accepted: Integer;
 begin
   Gate := TEvent.Create(nil, True, False, '');
-  Pool := TProducerConsumerThreadPool.Create(4, 8);
   try
-    { Occupy every worker so the queue fills deterministically. }
-    for I := 1 to 4 do
-      Pool.TryQueue(@HoldCallbacks, THREADPOOL_INFINITE);
+    Pool := TProducerConsumerThreadPool.Create(4, 8);
+    try
+      { Occupy every worker so the queue fills deterministically. }
+      for I := 1 to 4 do
+        Pool.TryQueue(@HoldCallbacks, THREADPOOL_INFINITE);
 
-    { Wait until the blockers are all held by workers. }
-    while Pool.QueueCount > 0 do
-      Sleep(1);
+      { Wait until the blockers are all held by workers. }
+      while Pool.QueueCount > 0 do
+        Sleep(1);
 
-    Accepted := 0;
-    for I := 1 to 100 do
-    begin
-      if Pool.TryQueue(@Unused, 0) then
-        Inc(Accepted)
-      else
-        Break;
+      Accepted := 0;
+      for I := 1 to 100 do
+      begin
+        if Pool.TryQueue(@Unused, 0) then
+          Inc(Accepted)
+        else
+          Break;
+      end;
+
+      WriteLn('Accepted ', Accepted, ' queued items');
+    finally
+      Gate.SetEvent;  // release workers before Free waits for them
+      Pool.Free;
     end;
-
-    WriteLn('Accepted ', Accepted, ' queued items');
-
-    Gate.SetEvent;
-    Pool.WaitForAll;
   finally
-    Pool.Free;
+    Gate.Free;
   end;
-end.```
+end.
+```
 
-**Expected output:**
-
-`Accepted 8 queued items`
+```text
+Accepted 8 queued items
+```
 
 **Caveat:** `TryQueue` returns `False` instead of raising `EQueueFullException`. The four holders block every worker, so 8 (the full capacity) deterministic items are accepted before the queue reports full.
 
@@ -609,14 +930,14 @@ end.```
 ```pascal
 program QueueMetrics;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$J-}
 
 uses
   {$IFDEF UNIX}
   cthreads, // must be first on Linux and macOS
   {$ENDIF}
   SysUtils, SyncObjs,
-  ThreadPool.Types, ThreadPool.Simple, ThreadPool.Tasks, ThreadPool.ProducerConsumer;
+  ThreadPool.Types, ThreadPool.ProducerConsumer;
 
 var
   Gate: TEvent;
@@ -635,31 +956,32 @@ var
   I: Integer;
 begin
   Gate := TEvent.Create(nil, True, False, '');
-  Pool := TProducerConsumerThreadPool.Create(4, 32);
   try
-    { Occupy every worker so nothing drains while we inspect the queue. }
-    for I := 1 to 4 do
-      Pool.TryQueue(@HoldCallbacks, THREADPOOL_INFINITE);
+    Pool := TProducerConsumerThreadPool.Create(4, 32);
+    try
+      { Occupy every worker so nothing drains while we inspect the queue. }
+      for I := 1 to 4 do
+        Pool.TryQueue(@HoldCallbacks, THREADPOOL_INFINITE);
 
-    { Wait until the blockers are all held by workers. }
-    while Pool.QueueCount > 0 do
-      Sleep(1);
+      { Wait until the blockers are all held by workers. }
+      while Pool.QueueCount > 0 do
+        Sleep(1);
 
-    for I := 1 to 3 do
-      Pool.TryQueue(@Unused, THREADPOOL_INFINITE);
+      for I := 1 to 3 do
+        Pool.TryQueue(@Unused, THREADPOOL_INFINITE);
 
-    WriteLn('Capacity: ', Pool.QueueCapacity);
-    WriteLn('Queued: ', Pool.QueueCount);
-    WriteLn('Load: ', Pool.QueueLoadFactor:0:2);
-
-    Gate.SetEvent;
-    Pool.WaitForAll;
+      WriteLn('Capacity: ', Pool.QueueCapacity);
+      WriteLn('Queued: ', Pool.QueueCount);
+      WriteLn('Load: ', Pool.QueueLoadFactor:0:2);
+    finally
+      Gate.SetEvent;  // release workers before Free waits for them
+      Pool.Free;
+    end;
   finally
-    Pool.Free;
+    Gate.Free;
   end;
-end.```
-
-**Expected output:**
+end.
+```
 
 ```text
 Capacity: 32
@@ -673,14 +995,14 @@ Load: 0.09
 
 ## Drain and stop a pool with Shutdown
 
-**Problem:** Finish everything accepted so far, then stop admitting new work.
+**Problem:** Stop accepting work, then finish every job already accepted.
 
 **Recommended API:** `Shutdown` (called explicitly, or implicitly by the destructor).
 
 ```pascal
 program ShutdownDrain;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$J-}
 
 uses
   {$IFDEF UNIX}
@@ -696,14 +1018,22 @@ type
     FValue: Integer;
   public
     constructor Create;
+    destructor Destroy; override;
     procedure Add(Amount: Integer);
     function GetValue: Integer;
   end;
 
 constructor TCounter.Create;
 begin
+  inherited Create;
   FLock := TCriticalSection.Create;
   FValue := 0;
+end;
+
+destructor TCounter.Destroy;
+begin
+  FLock.Free;
+  inherited Destroy;
 end;
 
 procedure TCounter.Add(Amount: Integer);
@@ -742,9 +1072,8 @@ begin
   finally
     Counter.Free;
   end;
-end.```
-
-**Expected output:**
+end.
+```
 
 ```text
 Counted: 100

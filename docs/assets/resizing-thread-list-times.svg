@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="768" viewBox="0 0 760 768"
+     role="img" aria-labelledby="title desc">
+  <title id="title">How much time did reuse save?</title>
+  <desc id="desc">All three sizes improved for pointers, plain records and two-string records. Path strings ranged from a 1.9% slowdown to a 3.5% saving.</desc>
+  <rect width="760" height="768" rx="16" fill="#0d1b3c"/>
+  <g font-family="Segoe UI, sans-serif" fill="#f4f7ff" font-size="18">
+    <text x="28" y="43" font-size="27" font-weight="700">How much time did reuse save?</text>
+    <text x="28" y="76" fill="#c9d7f3">Median loop time saved compared with a fresh snapshot · 60 passes per size</text>
+    <text x="28" y="122" fill="#c9d7f3" font-size="16">Entry type</text>
+    <text x="272" y="122" text-anchor="end" fill="#c9d7f3" font-size="16">Count</text>
+    <path d="M355 135V655" stroke="#afc2ec" stroke-width="2"/>
+    <text x="355" y="122" fill="#c9d7f3" text-anchor="middle" font-size="16">0%</text>
+    <path d="M455 135V655" stroke="#2b4268" stroke-width="1"/>
+    <text x="455" y="122" fill="#c9d7f3" text-anchor="middle" font-size="16">5%</text>
+    <path d="M555 135V655" stroke="#2b4268" stroke-width="1"/>
+    <text x="555" y="122" fill="#c9d7f3" text-anchor="middle" font-size="16">10%</text>
+    <path d="M655 135V655" stroke="#2b4268" stroke-width="1"/>
+    <text x="655" y="122" fill="#c9d7f3" text-anchor="middle" font-size="16">15%</text>
+    <text x="28" y="163" font-weight="700">Pointers</text>
+    <text x="272" y="163" text-anchor="end" fill="#c9d7f3">65,536</text>
+    <rect x="355" y="147" width="102" height="20" rx="4" fill="#66e2d0"/>
+    <text x="469" y="163" font-weight="700" fill="#66e2d0">5.1%</text>
+    <text x="272" y="200" text-anchor="end" fill="#c9d7f3">98,304</text>
+    <rect x="355" y="184" width="80" height="20" rx="4" fill="#66e2d0"/>
+    <text x="447" y="200" font-weight="700" fill="#66e2d0">4.0%</text>
+    <text x="272" y="237" text-anchor="end" fill="#c9d7f3">131,072</text>
+    <rect x="355" y="221" width="148" height="20" rx="4" fill="#66e2d0"/>
+    <text x="515" y="237" font-weight="700" fill="#66e2d0">7.4%</text>
+    <path d="M28 262H732" stroke="#30476e"/>
+    <text x="28" y="297" font-weight="700">Plain records</text>
+    <text x="272" y="297" text-anchor="end" fill="#c9d7f3">65,536</text>
+    <rect x="355" y="281" width="252" height="20" rx="4" fill="#66e2d0"/>
+    <text x="619" y="297" font-weight="700" fill="#66e2d0">12.6%</text>
+    <text x="272" y="334" text-anchor="end" fill="#c9d7f3">98,304</text>
+    <rect x="355" y="318" width="284" height="20" rx="4" fill="#66e2d0"/>
+    <text x="651" y="334" font-weight="700" fill="#66e2d0">14.2%</text>
+    <text x="272" y="371" text-anchor="end" fill="#c9d7f3">131,072</text>
+    <rect x="355" y="355" width="274" height="20" rx="4" fill="#66e2d0"/>
+    <text x="641" y="371" font-weight="700" fill="#66e2d0">13.7%</text>
+    <path d="M28 396H732" stroke="#30476e"/>
+    <text x="28" y="431" font-weight="700">Paths</text>
+    <text x="272" y="431" text-anchor="end" fill="#c9d7f3">65,536</text>
+    <rect x="355" y="415" width="70" height="20" rx="4" fill="#66e2d0"/>
+    <text x="437" y="431" font-weight="700" fill="#66e2d0">3.5%</text>
+    <text x="272" y="468" text-anchor="end" fill="#c9d7f3">98,304</text>
+    <rect x="317" y="452" width="38" height="20" rx="4" fill="#fbca72"/>
+    <text x="367" y="468" font-weight="700" fill="#fbca72">-1.9%</text>
+    <text x="272" y="505" text-anchor="end" fill="#c9d7f3">131,072</text>
+    <rect x="355" y="489" width="42" height="20" rx="4" fill="#66e2d0"/>
+    <text x="409" y="505" font-weight="700" fill="#66e2d0">2.1%</text>
+    <path d="M28 530H732" stroke="#30476e"/>
+    <text x="28" y="565" font-weight="700">Two-string records</text>
+    <text x="272" y="565" text-anchor="end" fill="#c9d7f3">65,536</text>
+    <rect x="355" y="549" width="268" height="20" rx="4" fill="#66e2d0"/>
+    <text x="635" y="565" font-weight="700" fill="#66e2d0">13.4%</text>
+    <text x="272" y="602" text-anchor="end" fill="#c9d7f3">98,304</text>
+    <rect x="355" y="586" width="180" height="20" rx="4" fill="#66e2d0"/>
+    <text x="547" y="602" font-weight="700" fill="#66e2d0">9.0%</text>
+    <text x="272" y="639" text-anchor="end" fill="#c9d7f3">131,072</text>
+    <rect x="355" y="623" width="184" height="20" rx="4" fill="#66e2d0"/>
+    <text x="551" y="639" font-weight="700" fill="#66e2d0">9.2%</text>
+    <path d="M28 675H732" stroke="#38517c"/>
+    <text x="28" y="709" fill="#fbca72" font-weight="600">At 98,304 paths, reuse took 1.9% longer.</text>
+    <text x="28" y="739" fill="#c9d7f3">Four checksum workers · two readers · two writers · Windows x64</text>
+  </g>
+</svg>

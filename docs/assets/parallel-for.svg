@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="342" viewBox="0 0 720 342"
+     role="img" aria-labelledby="title description">
+  <title id="title">Six squares in three chunks</title>
+  <desc id="description">ParallelFor divides indexes 1 through 6 into pairs. Each chunk writes its own pair of squares. The caller waits for all three chunks before reading the array in order.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+      <path d="M0 0 6 3 0 6Z" fill="#93baff"/>
+    </marker>
+  </defs>
+  <rect width="720" height="342" rx="12" fill="#0d1b3c"/>
+  <g font-family="Consolas, monospace" text-anchor="middle" font-size="21" fill="white">
+    <text x="360" y="43">ParallelFor(1, 6, @Square, 2)</text>
+    <g fill="none" stroke="#93baff" stroke-width="2" marker-end="url(#arrow)">
+      <path d="M360 56V70H130V93"/>
+      <path d="M360 56V93"/>
+      <path d="M360 70H590V93"/>
+      <path d="M130 190V220"/>
+      <path d="M360 190V220"/>
+      <path d="M590 190V220"/>
+    </g>
+    <g font-family="Segoe UI, sans-serif" font-size="17" font-weight="600">
+      <rect x="30" y="102" width="200" height="88" rx="10" fill="#183867" stroke="#79baff"/>
+      <rect x="260" y="102" width="200" height="88" rx="10" fill="#302963" stroke="#baa6ff"/>
+      <rect x="490" y="102" width="200" height="88" rx="10" fill="#103f4c" stroke="#62dfcd"/>
+      <text x="130" y="131" fill="#a8d4ff">Indexes 1–2</text>
+      <text x="360" y="131" fill="#d3c7ff">Indexes 3–4</text>
+      <text x="590" y="131" fill="#8cebdd">Indexes 5–6</text>
+    </g>
+    <text x="130" y="168">1²   2²</text>
+    <text x="360" y="168">3²   4²</text>
+    <text x="590" y="168">5²   6²</text>
+    <path d="M30 229H690" stroke="#93baff" stroke-width="2"/>
+    <text x="360" y="259" font-family="Segoe UI, sans-serif" font-size="18" fill="#dae7ff">All chunks finished · caller resumes</text>
+    <text x="360" y="309" font-size="26" font-weight="bold" xml:space="preserve"><tspan fill="#a8d4ff">1  4</tspan>  <tspan fill="#d3c7ff">9  16</tspan>  <tspan fill="#8cebdd">25  36</tspan></text>
+  </g>
+</svg>

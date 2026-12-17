@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that recipe code blocks remain identical to their compiled programs."""
+"""Check recipe programs and displayed results against the compiled examples."""
 
 from __future__ import annotations
 
@@ -9,7 +9,8 @@ from pathlib import Path
 
 
 SECTION_PATTERN = re.compile(r"^##\s+.*?(?=^##\s+|\Z)", re.MULTILINE | re.DOTALL)
-PASCAL_BLOCK_PATTERN = re.compile(r"```pascal\n(.*?)```", re.DOTALL)
+PASCAL_BLOCK_PATTERN = re.compile(r"^```pascal\n(.*?)^```[ \t]*$", re.MULTILINE | re.DOTALL)
+OUTPUT_PATTERN = re.compile(r"^```text\n(.*?)^```[ \t]*$", re.MULTILINE | re.DOTALL)
 SOURCE_PATTERN = re.compile(r"\[Source program\]\(([^)]+\.pas)\)")
 
 
@@ -34,7 +35,8 @@ def check_recipe_examples(recipe: Path, root: Path) -> list[str]:
         if len(blocks) != len(sources):
             errors.append(f"{recipe}: {heading} has {len(blocks)} Pascal block(s) and {len(sources)} source link(s)")
             continue
-        for block, source_link in zip(blocks, sources):
+        outputs = OUTPUT_PATTERN.findall(section)
+        for index, (block, source_link) in enumerate(zip(blocks, sources)):
             source = (recipe.parent / source_link).resolve()
             try:
                 source.relative_to(root)
@@ -46,6 +48,11 @@ def check_recipe_examples(recipe: Path, root: Path) -> list[str]:
                 continue
             if normalise(block) != normalise(source.read_text(encoding="utf-8")):
                 errors.append(f"{recipe}: {heading} code block does not match {source_link}")
+            expected = source.with_suffix(".output")
+            if expected.is_file():
+                expected_text = expected.read_text(encoding="utf-8").rstrip("\n")
+                if index >= len(outputs) or outputs[index].rstrip("\n") != expected_text:
+                    errors.append(f"{recipe}: {heading} output does not match {expected.name}")
     return errors
 
 

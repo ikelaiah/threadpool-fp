@@ -318,7 +318,7 @@ tbody tr:nth-child(even) { background: var(--surface-muted); }
 tbody tr:last-child td { border-bottom: 0; }
 td code { white-space: nowrap; }
 
-.doc-image { display: block; max-width: 100%; margin: 1.4rem 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.doc-image { display: block; max-width: 100%; height: auto; margin: 1.4rem 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
 
 blockquote, .admonition { margin: 1.4rem 0; padding: 0.85rem 1rem; border-left: 4px solid var(--accent); background: var(--surface-muted); }
 blockquote { color: var(--text-muted); }

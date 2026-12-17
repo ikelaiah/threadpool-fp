@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="492" viewBox="0 0 760 492"
+     role="img" aria-labelledby="title desc">
+  <title id="title">When readers and writers can enter the list</title>
+  <desc id="desc">In both cases, competing requests begin on the first checksum callback. When the loop holds the lock, they wait until all workers finish. Copying the pointers releases the lock before the callbacks begin. Timelines are schematic.</desc>
+  <rect width="760" height="492" rx="16" fill="#0d1b3c"/>
+  <g font-family="Segoe UI, sans-serif" fill="#f4f7ff">
+    <text x="28" y="44" font-size="27" font-weight="700">When can another thread get in?</text>
+    <text x="28" y="76" font-size="18" fill="#c9d7f3">The first block starts both readers and both writers in each case.</text>
+    <path d="M28 272H732" stroke="#374d73" stroke-width="1.5"/>
+    <g font-size="21" font-weight="700">
+      <text x="28" y="120" fill="#fbca72">Default · hold the lock through the loop</text>
+      <text x="28" y="312" fill="#66e2d0">ListSnapshot · copy pointers under the lock</text>
+    </g>
+    <g font-size="18" fill="#c9d7f3">
+      <text x="28" y="175">Caller</text>
+      <text x="28" y="235">Clients</text>
+      <text x="28" y="367">Caller</text>
+      <text x="28" y="427">Clients</text>
+    </g>
+    <g stroke-width="1.5">
+      <rect x="119" y="146" width="472" height="44" rx="8" fill="#423547" stroke="#fbca72"/>
+      <rect x="600" y="146" width="130" height="44" rx="8" fill="#163e49" stroke="#66e2d0"/>
+      <rect x="256" y="206" width="335" height="44" rx="8" fill="#272d49" stroke="#fbca72" stroke-dasharray="5 4"/>
+      <rect x="600" y="206" width="130" height="44" rx="8" fill="#163e49" stroke="#66e2d0"/>
+      <rect x="119" y="338" width="126" height="44" rx="8" fill="#423547" stroke="#fbca72"/>
+      <rect x="256" y="338" width="474" height="44" rx="8" fill="#272e59" stroke="#bbaaff"/>
+      <rect x="256" y="398" width="225" height="44" rx="8" fill="#163e49" stroke="#66e2d0"/>
+    </g>
+    <g stroke="#e6eeff" stroke-width="2" stroke-dasharray="4 4">
+      <path d="M256 136V255 M256 328V448"/>
+    </g>
+    <g font-size="18" font-weight="600" text-anchor="middle">
+      <text x="185" y="175">Lock</text>
+      <text x="423" y="175">Checksum shared entries</text>
+      <text x="665" y="175">Unlock</text>
+      <text x="423" y="235" fill="#fbca72">Wait for the caller</text>
+      <text x="665" y="235">Take turns</text>
+      <text x="182" y="367">Lock + copy</text>
+      <text x="493" y="367">Checksum the copy with the lock released</text>
+      <text x="369" y="427">Take turns on the list</text>
+    </g>
+    <text x="28" y="474" font-size="16" fill="#c9d7f3">Sequence only · the dashed line marks the start of checksum work</text>
+  </g>
+</svg>

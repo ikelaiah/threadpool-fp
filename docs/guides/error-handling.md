@@ -1,13 +1,19 @@
 # Error Handling
 
-Worker exceptions never propagate to the caller's thread. The pool captures
-them, keeps running, and lets you inspect them after the fact or react as they
-happen.
+Workers capture callback failures and keep processing other jobs.
+Choose how to read the error based on how you submitted the work.
 
-There are two distinct error surfaces:
+| Call | How to observe a failure |
+| --- | --- |
+| `Queue` | Read `Errors` after `WaitForAll` or assign `OnError` |
+| `Submit` | Wait for the task and read `Task.ErrorMessage` if it failed |
+| `SubmitRange` | Wait for the batch and inspect failed chunks |
+| `ParallelFor` and `ParallelForEach` | Catch `EParallelForError` from `ThreadPool.Tasks` on the calling thread |
 
-1. **Submission errors** raised synchronously on the calling thread (`EQueueFullException`, `EThreadPoolShutdown`).
-2. **Worker errors** collected asynchronously (`LastError`, `Errors`, `OnError`), plus per-task `ErrorMessage` for submitted tasks.
+Both blocking loops wait for the other chunks first. The exception reports one
+failed chunk. The pool also records each worker failure. A submission error
+such as `EQueueFullException` or `EThreadPoolShutdown` occurs on the caller
+before the rejected work can run.
 
 ## Inspecting failures after WaitForAll
 

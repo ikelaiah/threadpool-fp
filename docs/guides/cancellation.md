@@ -1,22 +1,16 @@
 # Cancellation
 
-Cancellation in ThreadPool-FP is **best-effort and pending-only**. It removes
-work that has not started; it never interrupts work that is running.
+Call `Task.Cancel` before a worker starts the task. The return value tells
+you whether you prevented the callback from running.
 
 ```pascal
 if Task.Cancel then
   WriteLn('The callback will not run')
 else
-  WriteLn('The task had already started or finished');
+  WriteLn('The task was already running or finished');
 ```
 
-`Cancel` is a single-winner state transition:
-
-```text
-pending -> running -> completed or failed
-   |
-   +-----> cancelled
-```
+![A pending task can be cancelled. A running task either completes or fails. All three outcomes release waiters.](../assets/task-states.svg)
 
 ## The contract
 

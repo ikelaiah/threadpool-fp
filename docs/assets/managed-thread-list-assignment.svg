@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420"
+     role="img" aria-labelledby="title desc">
+  <title id="title">How a string reaches the snapshot</title>
+  <desc id="desc">Previously the list getter created a temporary value. Direct assignment from the locked list keeps Pascal reference management and removes that temporary.</desc>
+  <rect width="760" height="420" rx="16" fill="#0d1b3c"/>
+  <g font-family="Segoe UI, sans-serif" fill="#f4f7ff" font-size="18">
+    <text x="28" y="43" font-size="27" font-weight="700">How a string reaches the snapshot</text>
+    <text x="28" y="75" fill="#c9d7f3">The list stays locked while Pascal retains each managed value.</text>
+    <g font-weight="700" font-size="20">
+      <text x="28" y="123" fill="#adbaf6">Previous · two assignments per entry</text>
+      <text x="28" y="274" fill="#66e2d0">Optimized · one assignment per entry</text>
+    </g>
+    <g fill="#192f52" stroke="#516c97" stroke-width="1.5">
+      <rect x="28" y="146" width="180" height="58" rx="9"/>
+      <rect x="552" y="146" width="180" height="58" rx="9"/>
+      <rect x="290" y="146" width="180" height="58" rx="9" stroke="#adbaf6"/>
+      <rect x="28" y="297" width="180" height="58" rx="9"/>
+      <rect x="552" y="297" width="180" height="58" rx="9" stroke="#66e2d0"/>
+    </g>
+    <g text-anchor="middle" font-weight="600">
+      <text x="118" y="181">List entry</text>
+      <text x="380" y="181" fill="#adbaf6">Getter result</text>
+      <text x="642" y="181">Snapshot slot</text>
+      <text x="118" y="332">List entry</text>
+      <text x="642" y="332" fill="#66e2d0">Snapshot slot</text>
+    </g>
+    <g fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M221 175H276m-10-8 10 8-10 8 M483 175H538m-10-8 10 8-10 8" stroke="#adbaf6"/>
+      <path d="M221 326H538m-10-8 10 8-10 8" stroke="#66e2d0"/>
+      <path d="M28 231H732" stroke="#374d73" stroke-width="1.5"/>
+    </g>
+    <text x="380" y="392" text-anchor="middle" fill="#c9d7f3">After the copy, the caller unlocks the list and dispatches the workers.</text>
+  </g>
+</svg>

@@ -2,10 +2,10 @@
   <img src="docs/assets/threadpool-banner.svg" alt="ThreadPool for Free Pascal — concurrent task queue splitting across parallel worker threads" width="100%">
 </p>
 
-# 🧵ThreadPool for Free Pascal
+# 🧵 ThreadPool for Free Pascal
 
 [![Documentation](https://img.shields.io/badge/docs-ikelaiah.github.io%2Fthreadpool--fp-8B5CF6.svg)](https://ikelaiah.github.io/threadpool-fp/)
-[![Version](https://img.shields.io/badge/version-0.9.1-8B5CF6.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.10.0-8B5CF6.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-1E3A8A.svg)](LICENSE.md)
 [![Free Pascal](https://img.shields.io/badge/Free%20Pascal-3.2.2+-3B82F6.svg)](https://www.freepascal.org/)
 [![Lazarus](https://img.shields.io/badge/Lazarus-4.0+-60A5FA.svg)](https://www.lazarus-ide.org/)
@@ -15,63 +15,113 @@
 ![No dependencies](https://img.shields.io/badge/dependencies-none-10B981.svg)
 [![Part of FP Toolkit](https://img.shields.io/badge/part%20of-FP%20Toolkit-1D3EC2.svg)](https://ikelaiah.github.io/fp-toolkit/)
 
-Run ordinary Pascal procedures concurrently without managing worker threads
-yourself. Threadpool-fp is small, dependency-free, and designed for applications
-that need straightforward parallel work or a bounded producer-consumer queue.
+Run ordinary Pascal procedures on a fixed set of worker threads. Use
+`ParallelForEach` to process items, `ParallelFor` to work with indexes,
+`Submit` to track a background job, or `Queue` for a pool-wide wait.
 
-Use it to:
-
-- process files, records, or array indexes in parallel;
-- run independent background jobs and wait for them as a group;
-- observe failures or cancel work that has not started; and
-- limit queued work when producers can outrun consumers.
-
-Most applications should start with `ThreadPool.Simple`.
-
-Full documentation lives at
-[**ikelaiah.github.io/threadpool-fp**](https://ikelaiah.github.io/threadpool-fp/).
-Quick navigation:
-
-[Quick start](#quick-start) · [Examples](examples/) ·
-[Cheat sheet](docs/getting-started/cheat-sheet.md) · [API reference](#documentation) ·
-[v0.9.1 release notes](docs/history/release-notes-v0.9.1.md)
+[Quick start](#quick-start) · [Beginner guide](docs/getting-started/beginner-guide.md) ·
+[Examples](examples/) · [Cheat sheet](docs/getting-started/cheat-sheet.md) ·
+[Online manual](https://ikelaiah.github.io/threadpool-fp/)
 
 <a id="quick-start"></a>
 
 ## 🚀 Quick start
 
-```pascal
-program HelloThreadPool;
+**[New in v0.10.0](docs/history/release-notes-v0.10.0.md)** · `ParallelFor` and `ParallelForEach` wait for your loop to finish.
+For v0.9.1, use [SubmitRange](#background-range).
 
-{$mode objfpc}{$H+}
+Run this [complete example](examples/documentation/13_parallel_for.pas) from
+the repository root with Free Pascal 3.2.2 or later.
+
+```sh
+fpc "-Fu./src" examples/documentation/13_parallel_for.pas
+./examples/documentation/13_parallel_for
+```
+
+On Windows, run `.\examples\documentation\13_parallel_for.exe` after compiling.
+
+```pascal
+program ParallelSquares;
+
+{$mode objfpc}{$H+}{$J-}
 
 uses
-  {$IFDEF UNIX}
-  cthreads, // must be first on Linux and macOS
-  {$ENDIF}
+  {$IFDEF UNIX}cthreads,{$ENDIF}
   ThreadPool.Simple;
 
-procedure ProcessItem(Index: Integer);
+var
+  Squares: array[1..6] of Integer;
+  I: Integer;
+
+procedure Square(Index: Integer);
 begin
-  WriteLn('Processed item ', Index);
+  Squares[Index] := Index * Index;
 end;
 
-var
-  I: Integer;
 begin
-  for I := 1 to 5 do
-    GlobalThreadPool.Queue(@ProcessItem, I);
+  ParallelFor(Low(Squares), High(Squares), @Square);
 
-  GlobalThreadPool.WaitForAll;
+  Write('Squares =');
+  for I := Low(Squares) to High(Squares) do
+    Write(' ', Squares[I]);
+  WriteLn;
 end.
 ```
 
-The five callbacks run across the pool's workers, so their output order may
-change between runs. `GlobalThreadPool` is managed by the unit; do not free it.
+```text
+Squares = 1 4 9 16 25 36
+```
+
+Each call to `Square` writes one array element. `ParallelFor` waits for this
+loop, so the caller can print the results in order. Both bounds are included.
+If a callback raises, the other chunks finish before `ParallelFor` raises
+`EParallelForError` on the caller. See [parallel loops and ranges](docs/guides/ranges.md).
 
 > [!IMPORTANT]
-> On Linux and macOS, `cthreads` must be the first unit in the program's `uses`
-> clause. A program can compile without it and still fail when threads start.
+> On Linux and macOS, put `cthreads` first in `uses`. The `ThreadPool.Simple`
+> unit owns `GlobalThreadPool`, which runs the loop. Never free it yourself.
+
+### Work directly with each item
+
+If you already have an array of strings or a `TStringList`, pass it straight
+to `ParallelForEach`. Each call receives one file name.
+
+```pascal
+ParallelForEach(FileNames, @ProcessFile);
+```
+
+Declare `procedure ProcessFile(const FileName: string)`. Workers read arrays
+directly, so keep the array alive and unchanged until the call returns.
+Ordinary lists default to a shallow snapshot. For a stable `TStringList`,
+use `ParallelForEach(FileNames, @ProcessFile, ReadOnlyList)` to skip the
+copy. Try the [CSV example](examples/documentation/14_parallel_for_each.pas).
+
+### Work with a typed thread list
+
+For `TThreadList<Integer>` from `Generics.Collections`, declare
+`procedure Visit(Value: Integer)`. Supply only the item type.
+
+```pascal
+// Hold the lock while workers read the list.
+specialize ParallelForEach<Integer>(Numbers, @Visit);
+
+// Release the lock before callbacks run.
+specialize ParallelForEach<Integer>(Numbers, @Visit, ListSnapshot);
+```
+
+Choose `ListSnapshot` if the callback needs to add or remove entries.
+Both forms wait for completion. The same modes are available for
+`Classes.TThreadList` with a `Pointer` callback.
+[Choose a mode](docs/guides/ranges.md#choosing-a-tthreadlist-mode) ·
+[Typed example](examples/documentation/16_typed_thread_list.pas) ·
+[Pointer example](examples/documentation/15_thread_list_snapshot.pas)
+
+By default each pool can keep four idle snapshot arrays, up to 16 MiB
+combined. Use `Pool.ConfigureSnapshotCache(2, 6 * 1024 * 1024)` to keep
+at most two arrays within 6 MiB. Read `Pool.SnapshotCacheInfo` to check
+hits, misses, evictions and memory use.
+[Choose a budget](docs/guides/snapshot-cache-benchmark.md) ·
+[Read the statistics](docs/guides/snapshot-stats-benchmark.md)
 
 ## 📦 Installation
 
@@ -117,11 +167,18 @@ if Task.WaitFor(250) and (Task.State = ttsFailed) then
 `Task.Cancel` succeeds only while work is pending. It never interrupts a
 running callback.
 
-### Process a range
+<a id="background-range"></a>
+
+### Process a range in the background
+
+Use `SubmitRange` when you need to keep working or cancel pending chunks.
+Declare `Batch` as `IThreadPoolTaskBatch` from `ThreadPool.Tasks`.
 
 ```pascal
 Batch := GlobalThreadPool.SubmitRange(@ProcessItem, 0, High(Items));
 Batch.WaitFor;
+if Batch.FailedCount > 0 then
+  WriteLn(Batch.FailedCount, ' chunks failed');
 ```
 
 The bounds are inclusive. Automatic mode creates a small number of chunks
@@ -201,6 +258,17 @@ below is the same source the site is built from.
 | [Tasks API](docs/reference/tasks-api.md) | Task handles, batches, ranges, and cancellation |
 | [Simple internals](docs/internals/simple-internals.md) | Unbounded-pool implementation |
 | [Producer-Consumer internals](docs/internals/producer-consumer-internals.md) | Bounded-queue implementation |
+| [Snapshot cache statistics](docs/guides/snapshot-stats-benchmark.md) | Diagnose misses and evictions and compare the cost of collecting and reading statistics |
+| [Snapshot cache settings](docs/guides/snapshot-cache-benchmark.md) | Choose a memory budget using measured results for eight settings |
+| [Concurrent snapshots](docs/guides/concurrent-thread-list-benchmark.md) | Compare loop times and lock waits with one, two and four callers sharing a pool |
+| [Growing and shrinking lists](docs/guides/resizing-thread-list-benchmark.md) | See how snapshot capacity, loop time and writer waits change across three batch sizes |
+| [Shared lists with strings](docs/guides/managed-thread-list-benchmark.md) | Compare fresh and reused snapshots, including the cost of releasing strings |
+| [Shared lists of plain records](docs/guides/typed-thread-list-benchmark.md) | Compare locked traversal, fresh snapshots and buffer reuse with concurrent readers and writers |
+| [Shared lists of pointers](docs/guides/thread-list-benchmark.md) | Compare loop time and lock waits for concurrent readers and writers |
+| [List benchmark](docs/guides/list-benchmark.md) | Compare direct reads and snapshots with `for..in` and `ParallelFor` |
+| [ParallelForEach benchmark](docs/guides/foreach-benchmark.md) | Compare `for..in`, `ParallelFor` and `ParallelForEach` on 8 MiB of data |
+| [Image filter benchmark](docs/guides/loop-benchmark.md) | Compare `for`, `ParallelFor`, and `SubmitRange` on an image filter |
+| [Benchmark](benchmarks/README.md) | Compare queue, task, and range timings |
 | [Changelog](CHANGELOG.md) | Version history |
 
 ## 🛠️ Build and test

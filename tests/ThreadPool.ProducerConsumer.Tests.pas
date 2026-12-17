@@ -133,7 +133,8 @@ end;
 
 procedure TTestProducerConsumerThreadPool.LogTest(const Msg: string);
 begin
-  WriteLn('[TEST] ', Msg);
+  if GetEnvironmentVariable('THREADPOOL_TEST_TRACE') = '1' then
+    WriteLn('[TEST] ', Msg);
 end;
 
 procedure TTestProducerConsumerThreadPool.SetUp;
