@@ -24,8 +24,9 @@ A lightweight, dependency-free thread pool library with two event-driven impleme
 - ThreadPool.Simple: an unbounded FIFO with a managed global instance
 - ThreadPool.ProducerConsumer: a bounded FIFO with timeout-aware backpressure
 - ThreadPool.Tasks: observable tasks, batches, ranges, and pending cancellation
+- ThreadPool.Loops: ParallelFor, ParallelForEach and per-pool snapshot storage
 
-Both pools provide draining shutdown, timeout-aware waits, four task forms, observable submission, and captured worker errors. See README.md and docs/CHEATSHEET.md for usage."/>
+Both pools provide draining shutdown, timeout-aware waits, four task forms, observable submission, and captured worker errors. See README.md and docs/getting-started/cheat-sheet.md for usage."/>
     <License Value="MIT License
 
 Copyright (c) 2024 Iwan Kelaiah
@@ -47,14 +48,14 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE. "/>
-    <Version Minor="9" Release="1"/>
+    <Version Minor="10"/>
     <Files>
       <Item>
         <Filename Value="..\..\src\ThreadPool.Simple.pas"/>
         <UnitName Value="ThreadPool.Simple"/>
       </Item>
       <Item>
-        <Filename Value="..\..\src\ThreadPool.Types.pas"/>
+        <Filename Value="..\..\src\threadpool.types.pas"/>
         <UnitName Value="ThreadPool.Types"/>
       </Item>
       <Item>
@@ -68,6 +69,10 @@ SOFTWARE. "/>
       <Item>
         <Filename Value="..\..\src\ThreadPool.Internal.WorkItems.pas"/>
         <UnitName Value="ThreadPool.Internal.WorkItems"/>
+      </Item>
+      <Item>
+        <Filename Value="..\..\src\ThreadPool.Loops.pas"/>
+        <UnitName Value="ThreadPool.Loops"/>
       </Item>
     </Files>
     <RequiredPkgs>

@@ -1,6 +1,6 @@
 program SubmitRangeChunking;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$J-}
 
 uses
   {$IFDEF UNIX}

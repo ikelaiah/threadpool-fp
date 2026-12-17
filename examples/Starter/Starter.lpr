@@ -8,18 +8,21 @@ uses
   {$ENDIF}
   ThreadPool.Simple;
 
+var
+  Doubles: array[1..5] of Integer;
+  I: Integer;
+
 procedure ProcessItem(Index: Integer);
 begin
-  WriteLn('Processed item ', Index);
+  Doubles[Index] := 2 * Index;
 end;
 
-var
-  I: Integer;
 begin
-  for I := 1 to 5 do
+  for I := Low(Doubles) to High(Doubles) do
     GlobalThreadPool.Queue(@ProcessItem, I);
 
-  { Output order may vary because callbacks run concurrently. }
+  { Workers can finish in any order. Only the caller writes to the console. }
   GlobalThreadPool.WaitForAll;
-  WriteLn('All items finished.');
+  for I := Low(Doubles) to High(Doubles) do
+    WriteLn(I, ' x 2 = ', Doubles[I]);
 end.

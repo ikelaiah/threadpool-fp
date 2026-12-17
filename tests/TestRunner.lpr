@@ -10,6 +10,8 @@ uses
   ThreadPool.Simple.Tests,
   ThreadPool.ProducerConsumer.Tests,
   ThreadPool.Tasks.Tests,
+  ThreadPool.ForEach.Tests,
+  ThreadPool.TypedLists.Tests,
   V08.Compatibility.Tests;
 
 type

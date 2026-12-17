@@ -6,7 +6,7 @@ interface
 
 uses
   Classes, SysUtils, Math, ThreadPool.Types, ThreadPool.Tasks, SyncObjs,
-  ThreadPool.Internal.WorkItems;
+  ThreadPool.Loops, ThreadPool.Internal.WorkItems;
 
 var
   DEBUG_LOG: Boolean = False;  // Opt-in only; disabled by default
@@ -91,7 +91,7 @@ type
 
   {$REGION 'Public API: TProducerConsumerThreadPool'}
   { Producer-consumer thread pool implementation }
-  TProducerConsumerThreadPool = class(TThreadPoolBase, IThreadPoolTaskSource)
+  TProducerConsumerThreadPool = class(TThreadPoolLoopBase, IThreadPoolTaskSource)
   private
     FThreads: TThreadList;
     FWorkQueue: TThreadSafeQueue;
@@ -104,12 +104,13 @@ type
       ATimeoutMS: Cardinal): Boolean;
     function SubmitRangeWorkItem(const AWorkItem: IWorkItem): Boolean;
     procedure CompleteWorkItem;
-    function IsCurrentWorkerThread: Boolean;
     function GetQueueCount: integer;
     function GetQueueCapacity: integer;
     function GetQueueLoadFactor: Double;
     function GetBackpressureConfig: TBackpressureConfig;
     procedure SetBackpressureConfig(const AValue: TBackpressureConfig);
+  protected
+    function IsCurrentWorkerThread: Boolean; override;
   public
     constructor Create(AThreadCount: Integer = 0;
       AQueueSize: Integer = 1024); reintroduce;
@@ -148,6 +149,11 @@ type
     function SubmitRange(AMethod: TThreadMethodIndex;
       AFirstIndex, ALastIndex: Integer;
       AChunkSize: Integer = 0): IThreadPoolTaskBatch; overload;
+    { Run an inclusive loop and wait for its chunks. Call from outside this pool. }
+    procedure ParallelFor(AFirstIndex, ALastIndex: Integer;
+      AProcedure: TThreadProcedureIndex; AChunkSize: Integer = 0); overload; override;
+    procedure ParallelFor(AFirstIndex, ALastIndex: Integer;
+      AMethod: TThreadMethodIndex; AChunkSize: Integer = 0); overload; override;
     procedure WaitForAll; overload; override;
     function WaitForAll(ATimeoutMS: Cardinal): Boolean; overload; override;
     procedure Shutdown; override;
@@ -235,16 +241,7 @@ begin
     Result := FWorkQueue.TryEnqueue(WorkItem, ATimeoutMS);
   finally
     if not Result then
-    begin
-      FWorkItemLock.Enter;
-      try
-        Dec(FWorkItemCount);
-        if FWorkItemCount = 0 then
-          FCompletionEvent.SetEvent;
-      finally
-        FWorkItemLock.Leave;
-      end;
-    end;
+      CompleteWorkItem; // undo the reservation if admission failed
   end;
 end;
 
@@ -423,6 +420,22 @@ begin
   finally
     EndQueue;
   end;
+end;
+
+procedure TProducerConsumerThreadPool.ParallelFor(AFirstIndex, ALastIndex: Integer;
+  AProcedure: TThreadProcedureIndex; AChunkSize: Integer);
+begin
+  if not Assigned(AProcedure) then
+    raise EArgumentException.Create('ParallelFor requires a callback');
+  FinishParallelFor(SubmitRange(AProcedure, AFirstIndex, ALastIndex, AChunkSize));
+end;
+
+procedure TProducerConsumerThreadPool.ParallelFor(AFirstIndex, ALastIndex: Integer;
+  AMethod: TThreadMethodIndex; AChunkSize: Integer);
+begin
+  if not Assigned(AMethod) then
+    raise EArgumentException.Create('ParallelFor requires a callback');
+  FinishParallelFor(SubmitRange(AMethod, AFirstIndex, ALastIndex, AChunkSize));
 end;
 
 function TProducerConsumerThreadPool.TryQueue(AProcedure: TThreadProcedure;

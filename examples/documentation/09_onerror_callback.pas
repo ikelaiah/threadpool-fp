@@ -1,6 +1,6 @@
 program OnErrorCallback;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$J-}
 
 uses
   {$IFDEF UNIX}
@@ -16,14 +16,22 @@ type
     FCount: Integer;
   public
     constructor Create;
+    destructor Destroy; override;
     procedure Handle(const AMessage: string);
     function GetCount: Integer;
   end;
 
 constructor TErrorRecorder.Create;
 begin
+  inherited Create;
   FLock := TCriticalSection.Create;
   FCount := 0;
+end;
+
+destructor TErrorRecorder.Destroy;
+begin
+  FLock.Free;
+  inherited Destroy;
 end;
 
 procedure TErrorRecorder.Handle(const AMessage: string);
@@ -68,6 +76,7 @@ begin
     WriteLn('OnError fired ', Recorder.GetCount, ' time(s)');
   finally
     GlobalThreadPool.OnError := nil;
+    GlobalThreadPool.WaitForAll;  // an in-flight handler may still use Recorder
     Recorder.Free;
   end;
 end.

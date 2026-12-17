@@ -8,6 +8,7 @@ uses
   Classes, SysUtils, SyncObjs, ThreadPool.Types;
 
 type
+  EParallelForError = class(Exception);
   EThreadPoolDeadlock = class(Exception);
   EThreadPoolTaskSubmission = class(Exception);
 
@@ -96,6 +97,9 @@ type
   end;
 
 function NewThreadPoolTaskBatch: IThreadPoolTaskBatch;
+
+{ A loop reports failures from its own chunks only. }
+procedure FinishParallelFor(const ABatch: IThreadPoolTaskBatch);
 
 { Internal factories shared by the two pool implementations. }
 function NewTrackedWorkItem(AProcedure: TThreadProcedure;
@@ -705,134 +709,113 @@ var
   TrackedWorkItem: IThreadPoolTrackedWorkItem;
   ErrorMessage: string;
 begin
-  TrackedWorkItem := nil;
   if Supports(AWorkItem, IThreadPoolTrackedWorkItem, TrackedWorkItem) then
-  begin
     if not TrackedWorkItem.TryStart then
-      Exit;
-    try
-      AWorkItem.Execute;
-      TrackedWorkItem.MarkCompleted;
-    except
-      on E: Exception do
-      begin
-        ErrorMessage := E.Message;
-        try
-          if Assigned(AOnError) then
-            AOnError(ErrorMessage);
-        finally
-          TrackedWorkItem.MarkFailed(ErrorMessage);
-        end;
-      end;
-    end;
-    Exit;
-  end;
+      Exit;  // Cancel won before the worker claimed this item.
 
   try
     AWorkItem.Execute;
   except
-    on E: Exception do
+    { Pascal can raise any TObject. Letting one escape would terminate a
+      worker and leave a tracked task permanently in ttsRunning. }
+    if ExceptObject is Exception then
+      ErrorMessage := Exception(ExceptObject).Message
+    else
+      ErrorMessage := 'Callback raised ' + ExceptObject.ClassName;
+    try
       if Assigned(AOnError) then
-        AOnError(E.Message);
+        AOnError(ErrorMessage);
+    finally
+      if Assigned(TrackedWorkItem) then
+        TrackedWorkItem.MarkFailed(ErrorMessage);
+    end;
+    Exit;
   end;
+  if Assigned(TrackedWorkItem) then
+    TrackedWorkItem.MarkCompleted;
+end;
+
+procedure FinishParallelFor(const ABatch: IThreadPoolTaskBatch);
+var
+  I: Integer;
+  Task: IThreadPoolTask;
+begin
+  { Finish every chunk before the caller can release callback-owned data.
+    Inspect in submission order so concurrent failures give a stable result. }
+  ABatch.WaitFor;
+  for I := 0 to ABatch.Count - 1 do
+  begin
+    Task := ABatch[I];
+    if Task.State = ttsFailed then
+      raise EParallelForError.CreateFmt('ParallelFor chunk %d failed: %s',
+        [I + 1, Task.ErrorMessage]);
+  end;
+end;
+
+function BuildRangeBatch(AProcedure: TThreadProcedureIndex;
+  AMethod: TThreadMethodIndex;
+  AFirstIndex, ALastIndex, AThreadCount, AChunkSize: Integer;
+  ASubmit: TThreadPoolWorkItemSubmit): IThreadPoolTaskBatch;
+var
+  Batch: IThreadPoolTaskBatch;
+  Task: IThreadPoolTask;
+  WorkItem: IWorkItem;
+  EffectiveChunkSize, ChunkFirst, ChunkLast: Int64;
+begin
+  if not Assigned(ASubmit) then
+    raise EArgumentException.Create('Range submit callback must not be nil');
+  Batch := NewThreadPoolTaskBatch;
+  EffectiveChunkSize := GetThreadPoolRangeChunkSize(AFirstIndex,
+    ALastIndex, AThreadCount, AChunkSize);
+  if EffectiveChunkSize = 0 then
+    Exit(Batch);
+
+  try
+    ChunkFirst := AFirstIndex;
+    while ChunkFirst <= Int64(ALastIndex) do
+    begin
+      ChunkLast := ChunkFirst + EffectiveChunkSize - 1;
+      if ChunkLast > Int64(ALastIndex) then
+        ChunkLast := ALastIndex;
+      if Assigned(AMethod) then
+        WorkItem := NewTrackedRangeWorkItem(AMethod,
+          Integer(ChunkFirst), Integer(ChunkLast), Task)
+      else
+        WorkItem := NewTrackedRangeWorkItem(AProcedure,
+          Integer(ChunkFirst), Integer(ChunkLast), Task);
+
+      { Register the handle before a worker can start. If admission fails,
+        rollback also covers the chunk currently being submitted. }
+      Batch.Add(Task);
+      if not ASubmit(WorkItem) then
+        raise EThreadPoolTaskSubmission.Create('Range chunk was not accepted');
+      WorkItem := nil;
+      Task := nil;
+      ChunkFirst := ChunkLast + 1;
+    end;
+  except
+    Batch.CancelPending;
+    { A caller handling the error may immediately free the callback target. }
+    Batch.WaitFor;
+    raise;
+  end;
+  Result := Batch;
 end;
 
 function NewThreadPoolRangeBatch(AProcedure: TThreadProcedureIndex;
   AFirstIndex, ALastIndex, AThreadCount, AChunkSize: Integer;
   ASubmit: TThreadPoolWorkItemSubmit): IThreadPoolTaskBatch;
-var
-  Batch: IThreadPoolTaskBatch;
-  Task: IThreadPoolTask;
-  WorkItem: IWorkItem;
-  EffectiveChunkSize, ChunkFirst, ChunkLast: Int64;
 begin
-  if not Assigned(ASubmit) then
-    raise EArgumentException.Create('Range submit callback must not be nil');
-  Batch := NewThreadPoolTaskBatch;
-  EffectiveChunkSize := GetThreadPoolRangeChunkSize(AFirstIndex,
-    ALastIndex, AThreadCount, AChunkSize);
-  if EffectiveChunkSize = 0 then
-    Exit(Batch);
-
-  try
-    ChunkFirst := AFirstIndex;
-    while ChunkFirst <= Int64(ALastIndex) do
-    begin
-      ChunkLast := ChunkFirst + EffectiveChunkSize - 1;
-      if ChunkLast > Int64(ALastIndex) then
-        ChunkLast := ALastIndex;
-      WorkItem := NewTrackedRangeWorkItem(AProcedure,
-        Integer(ChunkFirst), Integer(ChunkLast), Task);
-      if not ASubmit(WorkItem) then
-      begin
-        Task.Cancel;
-        raise EThreadPoolTaskSubmission.Create(
-          'Range chunk was not accepted');
-      end;
-      try
-        Batch.Add(Task);
-      except
-        Task.Cancel;
-        raise;
-      end;
-      WorkItem := nil;
-      Task := nil;
-      ChunkFirst := ChunkLast + 1;
-    end;
-  except
-    Batch.CancelPending;
-    raise;
-  end;
-  Result := Batch;
+  Result := BuildRangeBatch(AProcedure, nil, AFirstIndex, ALastIndex,
+    AThreadCount, AChunkSize, ASubmit);
 end;
 
 function NewThreadPoolRangeBatch(AMethod: TThreadMethodIndex;
   AFirstIndex, ALastIndex, AThreadCount, AChunkSize: Integer;
   ASubmit: TThreadPoolWorkItemSubmit): IThreadPoolTaskBatch;
-var
-  Batch: IThreadPoolTaskBatch;
-  Task: IThreadPoolTask;
-  WorkItem: IWorkItem;
-  EffectiveChunkSize, ChunkFirst, ChunkLast: Int64;
 begin
-  if not Assigned(ASubmit) then
-    raise EArgumentException.Create('Range submit callback must not be nil');
-  Batch := NewThreadPoolTaskBatch;
-  EffectiveChunkSize := GetThreadPoolRangeChunkSize(AFirstIndex,
-    ALastIndex, AThreadCount, AChunkSize);
-  if EffectiveChunkSize = 0 then
-    Exit(Batch);
-
-  try
-    ChunkFirst := AFirstIndex;
-    while ChunkFirst <= Int64(ALastIndex) do
-    begin
-      ChunkLast := ChunkFirst + EffectiveChunkSize - 1;
-      if ChunkLast > Int64(ALastIndex) then
-        ChunkLast := ALastIndex;
-      WorkItem := NewTrackedRangeWorkItem(AMethod,
-        Integer(ChunkFirst), Integer(ChunkLast), Task);
-      if not ASubmit(WorkItem) then
-      begin
-        Task.Cancel;
-        raise EThreadPoolTaskSubmission.Create(
-          'Range chunk was not accepted');
-      end;
-      try
-        Batch.Add(Task);
-      except
-        Task.Cancel;
-        raise;
-      end;
-      WorkItem := nil;
-      Task := nil;
-      ChunkFirst := ChunkLast + 1;
-    end;
-  except
-    Batch.CancelPending;
-    raise;
-  end;
-  Result := Batch;
+  Result := BuildRangeBatch(nil, AMethod, AFirstIndex, ALastIndex,
+    AThreadCount, AChunkSize, ASubmit);
 end;
 
 end.

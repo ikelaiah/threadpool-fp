@@ -1,0 +1,6 @@
+Pass 1 total = 32768
+Pass 2 total = 32768
+Hits = 1, misses = 1
+Idle storage = 64 KiB
+Evictions = 1, idle buffers = 0
+Peak idle storage = 64 KiB
