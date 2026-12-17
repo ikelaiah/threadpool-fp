@@ -100,6 +100,7 @@ jobs:
           python3 tools/test_build_all_docs.py
           python3 tools/test_check_built_docs.py
           python3 tools/test_check_docs.py
+          python3 tools/test_publish_docs_assets.py
           python3 tools/check_docs.py
 
       - name: Build and validate documentation site
