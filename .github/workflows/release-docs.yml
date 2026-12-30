@@ -13,6 +13,7 @@ on:
 
 jobs:
   dispatch:
+    if: github.event_name != 'release' || !startsWith(github.event.release.tag_name, 'docs-')
     runs-on: ubuntu-latest
     permissions:
       actions: write

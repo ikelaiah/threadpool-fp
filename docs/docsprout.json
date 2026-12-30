@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "ThreadPool-FP",
+    "description": "Practical ThreadPool-FP documentation for parallel work with Free Pascal and Lazarus.",
+    "repository_url": "https://github.com/ikelaiah/threadpool-fp",
+    "site_url": "https://ikelaiah.github.io/threadpool-fp/"
+  },
+  "theme": {
+    "style": "classic",
+    "style_picker": true,
+    "accent": "#1d6ce0"
+  },
+  "banner": {
+    "path": "docs/assets/threadpool-banner.svg",
+    "alt": "ThreadPool for Free Pascal banner: an ordered task queue splits across four parallel worker lanes and rejoins"
+  },
+  "homepage": {
+    "sections": {
+      "capabilities": false
+    }
+  }
+}
