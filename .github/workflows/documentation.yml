@@ -37,6 +37,13 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Set up the documentation builder
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: '3.13'
+      - name: Install DocSprout 1.22.0
+        run: python -m pip install -r tools/docs-requirements.txt
+
       - name: Test documentation tooling
         run: |
           python3 tools/test_build_docs.py
@@ -65,16 +72,14 @@ jobs:
           DOCS_VERSION: ${{ steps.version.outputs.release }}
           DOCS_REF: ${{ steps.version.outputs.source_ref }}
         run: |
-          args=()
           if [[ "$SOURCE_REF" == refs/tags/* || "$SOURCE_REF" == v[0-9]* ]]; then
             tag="${SOURCE_REF#refs/tags/}"
             if [[ "$tag" != "v$DOCS_VERSION" || "$tag" != "$DOCS_REF" ]]; then
               echo "Tag $tag does not match docs/versions.json ($DOCS_VERSION, $DOCS_REF)." >&2
               exit 1
             fi
-            args+=(--released)
           fi
-          python3 tools/build_all_docs.py --site-root site --offline-dir artifacts "${args[@]}"
+          python tools/publish_docs.py
           python3 tools/check_built_docs.py --site site
 
       - name: Configure GitHub Pages

@@ -21,6 +21,7 @@ class PageParser(HTMLParser):
         self.release_values: list[str] = []
         self.version_targets: list[str] = []
         self.title_count = 0
+        self.in_versions = True
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
@@ -29,13 +30,17 @@ class PageParser(HTMLParser):
             if identifier in self.identifiers:
                 self.duplicate_identifiers.add(identifier)
             self.identifiers.add(identifier)
+        if tag == "link" and values.get("rel") == "icon" and str(values.get("href")).startswith("data:image/svg+xml,"):
+            return  # DocSprout's embedded favicon is not a file route.
+        if tag == "select":
+            self.in_versions = values.get("id") == "version-select"
         if tag in {"a", "link"} and values.get("href"):
             self.links.append(str(values["href"]))
         if tag in {"img", "script"} and values.get("src"):
             self.links.append(str(values["src"]))
         if tag == "meta" and values.get("name") == "threadpool-release" and values.get("content"):
             self.release_values.append(str(values["content"]))
-        if tag == "option" and values.get("value"):
+        if tag == "option" and self.in_versions and values.get("value"):
             self.version_targets.append(str(values["value"]))
         if tag == "title":
             self.title_count += 1
@@ -125,6 +130,9 @@ def check_site(site: Path) -> list[str]:
             if identity.get("release") != release or not identity.get("source_ref"):
                 raise ValueError("release/source_ref identity mismatch")
             indexed = json.loads((directory / "search-index.json").read_text(encoding="utf-8"))
+            native = isinstance(indexed, dict)
+            if native:
+                indexed = indexed["entries"]
             if not isinstance(indexed, list) or not indexed:
                 raise ValueError("search index must be a non-empty list")
             for item in indexed:
@@ -134,7 +142,8 @@ def check_site(site: Path) -> list[str]:
         except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
             errors.append(f"{directory}: invalid release output: {exc}")
             continue
-        for asset in ("assets/site.css", "assets/site.js", "search-index.js"):
+        search_assets = ("assets/search-data.js", "assets/routes.js") if native else ("search-index.js",)
+        for asset in ("assets/site.css", "assets/site.js", *search_assets):
             if not (directory / asset).is_file():
                 errors.append(f"{directory}: missing required asset: {asset}")
         pages = sorted(directory.rglob("*.html"))

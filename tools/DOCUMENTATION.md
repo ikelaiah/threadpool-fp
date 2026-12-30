@@ -1,8 +1,30 @@
 # Maintaining the ThreadPool-FP documentation site
 
-The static publisher is intentionally dependency-free. It reads the Markdown
-under `docs/`, produces a versioned GitHub Pages artifact, and packages an
-offline copy.
+## Publishing with DocSprout 1.22.0
+
+Use Python 3.13 and a full clone with all tags. In a virtual environment
+at the repository root, run the following commands with a fresh output directory.
+
+~~~sh
+python -m pip install -r tools/docs-requirements.txt
+python tools/publish_docs.py --site-root site --offline-dir artifacts
+python tools/check_built_docs.py --site site
+python -m http.server --directory site --bind 127.0.0.1 8000
+~~~
+
+Open [the local site](http://127.0.0.1:8000/). Choose **Style** to switch
+between Classic, Paper, E-ink and Glassmorphic. On phones, open **Display**
+first. **Mode** controls light, dark and system colours independently.
+
+The publisher stages the catalogue in temporary native DocSprout layouts.
+It reads Markdown from the refs in `docs/versions.json` and applies the
+branding in `docs/docsprout.json` across all editions. Add `--preview` to use
+the checkout for the edition under development. The ZIP and its SHA-256 file
+in `artifacts/` cover the whole catalogue. Extract the ZIP before opening
+`index.html` offline.
+
+The older builder remains available for historical layout parsing, regression
+tests and compatibility checks. Use `tools/publish_docs.py` for the Pages site.
 
 ## Layout
 
@@ -15,16 +37,11 @@ offline copy.
   every Markdown file in `docs/`.
 - `docs/versions.json` — version metadata: the current release, the site and
   repository URLs, and the ordered list of published documentation releases.
-- `tools/build_docs.py` — Markdown-to-HTML builder and link/layout validation.
-- `tools/build_all_docs.py` — builds every release declared in
-  `docs/versions.json` from its source ref, then writes the landing page and
-  the offline ZIP.
+- `tools/publish_docs.py` builds versioned HTML, search and the offline ZIP.
 - `tools/check_docs.py` — verifies that recipe code blocks in
   `docs/guides/recipes.md` exactly match their source programs.
 - `tools/check_built_docs.py` — validates generated HTML: internal links,
   anchors, duplicate ids, release metadata, search index, and assets.
-- `tools/docs_assets/` — the shared `site.css` and `site.js` shipped into every
-  built release.
 - `tools/test_*.py` — regression tests for the tooling.
 
 ## Add or reorganise a page
@@ -66,9 +83,7 @@ history. The v0.9.1 tag predates the web manual, so that version uses
 `17ad118`, the merge that added its manual. Keep that commit pinned.
 The offline archive includes every version so the selector works locally.
 
-`build_all_docs.py` builds the declared current release from the checkout by
-default (development preview); pass `--released` to build every version,
-including current, from its immutable `source_ref` for published output.
+Use `publish_docs.py --preview` to build the working tree and tagged history.
 
 ## Publish a release
 
@@ -137,7 +152,7 @@ python tools/test_publish_docs_assets.py
 python tools/test_prepare_release.py
 python tools/check_docs.py
 python tools/test_docs_examples.py
-python tools/build_all_docs.py --site-root site --offline-dir artifacts
+python tools/publish_docs.py --preview --site-root site --offline-dir artifacts
 python tools/check_built_docs.py --site site
 ```
 

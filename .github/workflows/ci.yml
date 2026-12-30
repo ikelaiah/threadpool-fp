@@ -135,10 +135,14 @@ jobs:
           python3 tools/test_prepare_release.py
           python3 tools/check_docs.py
 
+      - uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: '3.13'
       - name: Build and validate documentation site
         shell: bash
         run: |
-          python3 tools/build_all_docs.py --site-root site --offline-dir artifacts ${{ inputs.release_tag && '--released' || '' }}
+          python -m pip install -r tools/docs-requirements.txt
+          python tools/publish_docs.py ${{ !inputs.release_tag && '--preview' || '' }}
           python3 tools/check_built_docs.py --site site
 
       - name: Save the candidate manual and release notes
