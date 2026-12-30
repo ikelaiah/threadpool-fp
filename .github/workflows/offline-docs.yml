@@ -1,0 +1,74 @@
+name: Release offline documentation
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing documentation tag (docs-vX.Y.Z-docsprout-A.B.C)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate documentation tag and select its source
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^docs-v[0-9]+\.[0-9]+\.[0-9]+-docsprout-[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git merge-base --is-ancestor "refs/tags/$TAG" HEAD
+          git checkout --detach "refs/tags/$TAG"
+          version=$(jq -r .current docs/versions.json)
+          [[ "$TAG" == "docs-v$version-docsprout-"* ]]
+      - uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r tools/docs-requirements.txt
+      - name: Build and validate all versions
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          test "$(python -c 'import docsprout; print(docsprout.__version__)')" = "${TAG##*-}"
+          python tools/publish_docs.py
+          python tools/check_built_docs.py --site site
+          cd artifacts
+          sha256sum -c *.zip.sha256
+          unzip -tq *.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: verified-manual
+          path: artifacts/*.zip*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-manual
+      - name: Publish a separate documentation release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          version=${TAG#docs-v}
+          version=${version%%-docsprout-*}
+          name=${GH_REPO#*/}
+          file="$name-docs-$version.zip"
+          sha256sum -c "$file.sha256"
+          gh release create "$TAG" "$file" "$file.sha256" --verify-tag --latest=false \
+            --title "ThreadPool-FP $version documentation · DocSprout ${TAG##*-}" \
+            --notes "[Read the manual](https://ikelaiah.github.io/$name/$version/) or extract the ZIP and open index.html offline. All retained versions include search, a visual theme picker and light and dark modes. The library remains at v$version."
